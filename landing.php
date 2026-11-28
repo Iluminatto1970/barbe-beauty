@@ -18,7 +18,8 @@ if (!function_exists('lp_e')) {
 
 $lp_seg = (isset($segmento) && $segmento === 'salao') ? 'salao' : 'barbearia';
 $lp_nome = isset($nome_sistema) ? (string) $nome_sistema : 'Barbearia PRO';
-$lp_banner = isset($img_banner_index) ? (string) $img_banner_index : 'foto_barbearia.jpg';
+$lp_banner = isset($img_banner_index) ? (string) $img_banner_index : 'foto_salao.jpg';
+// Banner inicial com ar de salão; o seletor abaixo troca para barbearia se desejado
 $lp_logo = isset($logo_sistema) ? (string) $logo_sistema : '';
 $lp_endereco = isset($endereco_sistema) ? (string) $endereco_sistema : '';
 $lp_whats = isset($tel_whatsapp) ? (string) $tel_whatsapp : '';
@@ -101,13 +102,16 @@ function lp_iniciais($nome)
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
+      --lp-rosa-petalo: #f7c8c8;
+      --lp-ouro-rosê: #e8b4bc;
       --lp-dourado: <?php echo $lp_dourado; ?>;
-      --lp-fundo: #0b1114;
-      --lp-fundo-2: #101a1f;
-      --lp-card: rgba(255, 255, 255, .04);
-      --lp-borda: rgba(255, 255, 255, .1);
-      --lp-texto: #eef2f4;
-      --lp-fraco: #a7b3ba;
+      --lp-fundo: #0d0f10;
+      --lp-fundo-2: #1a1c21;
+      --lp-card: rgba(255, 255, 255, .03);
+      --lp-borda: rgba(255, 255, 255, .08);
+      --lp-texto: #f0f4f7;
+      --lp-fraco: #8892a0;
+      --lp-accento: #f7c8c8;
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
@@ -124,36 +128,36 @@ function lp_iniciais($nome)
     h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; line-height: 1.15; margin: 0; }
     .lp-kicker {
       display: inline-block; font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
-      color: var(--lp-dourado); font-weight: 600; margin-bottom: 16px;
+      color: var(--lp-rosa-petalo); font-weight: 600; margin-bottom: 16px;
     }
     .lp-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      padding: 15px 30px; border-radius: 999px; font-size: 15px; font-weight: 600;
+      padding: 14px 28px; border-radius: 999px; font-size: 14px; font-weight: 600;
       border: 1px solid transparent; transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
       cursor: pointer;
     }
     .lp-btn:hover { transform: translateY(-2px); }
     .lp-btn-principal {
-      background: var(--lp-dourado); color: #14100a;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, .35);
+      background: var(--lp-rosa-petalo); color: #1a1412;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
     }
-    .lp-btn-secundario { border-color: var(--lp-borda); background: rgba(255,255,255,.03); color: var(--lp-texto); }
-    .lp-btn-secundario:hover { background: rgba(255,255,255,.08); }
+    .lp-btn-secundario { border-color: var(--lp-borda); background: rgba(255,255,255,.02); color: var(--lp-texto); }
+    .lp-btn-secundario:hover { background: rgba(255,255,255,.05); }
 
     /* ---------- cabecalho + selo de demonstracao ---------- */
     /* Faixa e menu ficam no fluxo normal: em qualquer largura o hero
        comeca abaixo deles, sem sobreposicao. */
     .lp-cabeca { position: relative; z-index: 5; background: #070d10; }
     .lp-faixa-demo {
-      background: rgba(6,10,12,.94); border-bottom: 1px solid rgba(217,178,106,.34);
-      font-size: 12.5px; color: #b9c2c8;
+      background: rgba(13,15,16,.94); border-bottom: 1px solid rgba(247,200,200,.34);
+      font-size: 12.5px; color: #c8a0a8;
     }
     .lp-faixa-demo .lp-wrap {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
       gap: 4px 12px; padding: 7px 22px; text-align: center;
     }
-    .lp-faixa-demo b { color: var(--lp-dourado); font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; }
-    .lp-faixa-demo a { color: var(--lp-dourado); font-weight: 600; white-space: nowrap; }
+    .lp-faixa-demo b { color: var(--lp-ouro-rosê); font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; }
+    .lp-faixa-demo a { color: var(--lp-ouro-rosê); font-weight: 600; white-space: nowrap; }
     .lp-faixa-demo a:hover { text-decoration: underline; }
     .lp-nota-demo { font-size: 12.5px; color: #8b979e; margin: 16px 0 0; max-width: 480px; }
 
@@ -189,17 +193,17 @@ function lp_iniciais($nome)
     .lp-hero-bg img { width: 100%; height: 100%; object-fit: cover; }
     .lp-hero-bg::after {
       content: ''; position: absolute; inset: 0;
-      background: linear-gradient(100deg, rgba(6,10,12,.94) 12%, rgba(6,10,12,.72) 55%, rgba(6,10,12,.45) 100%);
+      background: linear-gradient(100deg, rgba(13,15,16,.94) 12%, rgba(13,15,16,.72) 55%, rgba(13,15,16,.45) 100%);
     }
     .lp-hero .lp-wrap { position: relative; z-index: 2; }
     .lp-hero-conteudo { max-width: 660px; }
     .lp-hero h1 { font-size: clamp(38px, 6vw, 68px); margin-bottom: 22px; }
-    .lp-hero h1 span { color: var(--lp-dourado); }
+    .lp-hero h1 span { color: var(--lp-ouro-rosê); }
     .lp-hero p { font-size: 17px; color: var(--lp-fraco); max-width: 520px; margin: 0 0 34px; }
     .lp-hero-acoes { display: flex; flex-wrap: wrap; gap: 14px; }
     .lp-hero-selos { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 46px; font-size: 13px; color: var(--lp-fraco); }
     .lp-hero-selos span { display: inline-flex; align-items: center; gap: 8px; }
-    .lp-hero-selos b { color: var(--lp-dourado); font-size: 16px; }
+    .lp-hero-selos b { color: var(--lp-ouro-rosê); font-size: 16px; }
 
     /* ---------- faixa ---------- */
     .lp-faixa { background: var(--lp-fundo-2); border-top: 1px solid var(--lp-borda); border-bottom: 1px solid var(--lp-borda); padding: 26px 0; }
@@ -224,7 +228,7 @@ function lp_iniciais($nome)
       overflow: hidden; display: flex; flex-direction: column;
       transition: transform .25s ease, border-color .25s ease;
     }
-    .lp-card:hover { transform: translateY(-6px); border-color: rgba(217,178,106,.45); }
+    .lp-card:hover { transform: translateY(-6px); border-color: rgba(247,200,200,.35); }
     /* padding-top mantem a moldura 4:3 mesmo sem imagem (avatar de iniciais) */
     .lp-card-img { position: relative; align-self: stretch; width: 100%; padding-top: 75%; background: #0d1518; overflow: hidden; }
     .lp-card-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -244,13 +248,13 @@ function lp_iniciais($nome)
       background: linear-gradient(135deg, #1b2a30, #0d1518);
     }
     .lp-prof .lp-card-corpo { align-items: center; text-align: center; }
-    .lp-prof-cargo { color: var(--lp-dourado); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+    .lp-prof-cargo { color: var(--lp-ouro-rosê); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
     .lp-link { display: inline-block; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--lp-dourado); }
     .lp-link:hover { text-decoration: underline; }
 
     /* depoimentos */
     .lp-dep { padding: 24px; }
-    .lp-dep p { font-size: 15px; color: #dfe6ea; font-style: italic; margin: 0 0 18px; }
+    .lp-dep p { font-size: 15px; color: #e8d5d8; font-style: italic; margin: 0 0 18px; }
     .lp-dep-autor { display: flex; align-items: center; gap: 12px; }
     .lp-dep-autor img, .lp-dep-autor .lp-avatar-mini {
       width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: 0 0 42px;
@@ -293,11 +297,19 @@ function lp_iniciais($nome)
 </head>
 <body>
 
+  <!-- Seletor de segmento: salão ou barbearia -->
+  <div class="lp-segmento-selector" style="text-align:center; padding:20px 0;">
+    <span style="color:var(--lp-dourado); font-weight:600; margin-right:24px;">Escolha o segmento:</span>
+    <a class="lp-btn lp-btn-principal" style="padding:10px 24px; font-size:14px;" href="?segmento=salao&landing=1">Salão de Beleza</a>
+    <span style="color:var(--lp-fraco); margin:0 24px;">|</span>
+    <a class="lp-btn lp-btn-secundario" style="padding:10px 24px; font-size:14px;" href="?segmento=barbearia&landing=1">Barbearia</a>
+  </div>
+
   <div class="lp-cabeca">
   <?php if (bb_site_demo()) { ?>
   <div class="lp-faixa-demo" role="note">
     <div class="lp-wrap">
-      <span><b>Demonstração</b> — este site é um exemplo do sistema Barbearia PRO: o agendamento e o painel são simulados.</span>
+      <span><b>Demonstração</b> — este site é um exemplo do sistema Barbearia PRO: o agendamento e o painel são simulados para <?php echo $lp_seg === 'salao' ? 'salão' : 'barbearia'; ?>.</span>
       <a href="assinar.php">Criar a conta do meu estabelecimento →</a>
     </div>
   </div>

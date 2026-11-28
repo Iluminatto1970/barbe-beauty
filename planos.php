@@ -85,15 +85,15 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --gold: #d4af37;
-      --gold-light: #f0cd7f;
-      --bg: #070707;
-      --bg-soft: #0f0f0f;
-      --panel: #131313;
-      --line: #262626;
-      --text: #ededed;
-      --muted: #9ca3af;
-      --ok: #34d399;
+      --rosa-petalo: #f7c8c8;
+      --ouro-rosê: #e8b4bc;
+      --bg: #0d0f10;
+      --bg-soft: #1a1c21;
+      --panel: #15171a;
+      --line: rgba(255,255,255,.08);
+      --text: #f0f4f7;
+      --muted: #8892a0;
+      --ok: #fbb3c1;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -102,8 +102,8 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
       font-family: Poppins, -apple-system, Segoe UI, Roboto, sans-serif;
       font-size: 16px; line-height: 1.6;
     }
-    a { color: var(--gold-light); text-decoration: none; }
-    a:hover { color: var(--gold); }
+    a { color: var(--rosa-petalo); text-decoration: none; }
+    a:hover { color: var(--ouro-rosê); }
     img { max-width: 100%; }
     .wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
     .nav {
@@ -114,7 +114,7 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; color: var(--text); }
     .brand-mark {
       width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-      background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #171204; font-size: 17px;
+      background: linear-gradient(135deg, var(--rosa-petalo), var(--ouro-rosê)); color: #171204; font-size: 17px;
     }
     .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; }
     .nav-links a { color: var(--muted); }
@@ -126,30 +126,30 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
       padding: 13px 22px; border-radius: 10px; font-weight: 600; font-size: 15px;
       border: 1px solid transparent; cursor: pointer; text-align: center;
     }
-    .btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #171204; }
-    .btn-gold:hover { color: #171204; transform: translateY(-1px); }
+    .btn-gold { background: linear-gradient(135deg, var(--rosa-petalo), var(--ouro-rosê)); color: #1a1412; }
+    .btn-gold:hover { color: #1a1412; transform: translateY(-1px); }
     .btn-ghost { border-color: var(--line); color: var(--text); background: transparent; }
-    .btn-ghost:hover { border-color: var(--gold); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--rosa-petalo); color: var(--text); }
     .btn-sm { padding: 10px 16px; font-size: 13.5px; }
 
     .hero { position: relative; padding: 74px 0 50px; overflow: hidden; }
     .hero:before {
       content: ""; position: absolute; inset: -40% -10% auto -10%; height: 560px;
-      background: radial-gradient(600px 300px at 20% 20%, rgba(212, 175, 55, .18), transparent 70%);
+      background: radial-gradient(600px 300px at 20% 20%, rgba(247,200,200, .18), transparent 70%);
       pointer-events: none;
     }
     .hero-grid { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 42px; align-items: center; }
     @media (max-width: 940px) { .hero-grid { grid-template-columns: 1fr; gap: 30px; } }
     .eyebrow {
       display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
-      border: 1px solid rgba(212, 175, 55, .35); background: rgba(212, 175, 55, .08);
-      color: var(--gold-light); font-size: 12.5px; letter-spacing: .3px; text-transform: uppercase;
+      border: 1px solid rgba(247,200,200, .35); background: rgba(247,200,200, .08);
+      color: var(--rosa-petalo); font-size: 12.5px; letter-spacing: .3px; text-transform: uppercase;
     }
     h1 {
       font-family: "Playfair Display", Georgia, serif; font-weight: 600;
       font-size: clamp(32px, 4.4vw, 52px); line-height: 1.12; margin: 18px 0 16px; letter-spacing: -.5px;
     }
-    h1 em { color: var(--gold-light); font-style: normal; }
+    h1 em { color: var(--ouro-rosê); font-style: normal; }
     .lead { color: var(--muted); font-size: 17px; max-width: 540px; margin: 0 0 26px; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .hero-note { margin-top: 16px; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; }
@@ -168,7 +168,7 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
     .mock-avatar { width: 38px; height: 38px; border-radius: 10px; background: #1d1d1d; display: grid; place-items: center; font-size: 16px; }
     .mock-line { height: 9px; border-radius: 6px; background: #232323; }
     .mock-line.short { width: 55%; margin-top: 7px; }
-    .mock-pill { font-size: 11px; color: #171204; background: var(--gold); padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+    .mock-pill { font-size: 11px; color: #171204; background: var(--rosa-petalo); padding: 3px 9px; border-radius: 999px; font-weight: 600; }
     .mock-pill.alt { background: #1f2a24; color: var(--ok); }
 
     .strip { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg-soft); }
@@ -180,7 +180,7 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
     section { padding: 66px 0; }
     section[id], div[id] { scroll-margin-top: 84px; }
     .section-head { max-width: 620px; margin: 0 auto 34px; text-align: center; }
-    .section-head h2 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(26px, 3vw, 36px); margin: 0 0 10px; font-weight: 600; }
+    .section-head h2 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(26px, 3vw, 36px); margin: 0 0 10px; font-weight: 600; color: var(--text); }
     .section-head p { color: var(--muted); margin: 0; }
 
     .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -191,27 +191,27 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
     }
     .card .ico {
       width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
-      background: rgba(212, 175, 55, .12); color: var(--gold-light); font-size: 18px; margin-bottom: 12px;
+      background: rgba(247,200,200, .12); color: var(--ouro-rosê); font-size: 18px; margin-bottom: 12px;
     }
-    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; color: var(--text); }
     .card p { margin: 0; color: var(--muted); font-size: 14px; }
 
     .freemium { background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
     .freemium-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: stretch; }
     @media (max-width: 900px) { .freemium-grid { grid-template-columns: 1fr; } }
     .freemium-card { border: 1px solid var(--line); border-radius: 16px; padding: 26px; background: var(--panel); }
-    .freemium-card.destaque { border-color: rgba(212, 175, 55, .5); box-shadow: 0 0 0 1px rgba(212, 175, 55, .14) inset; }
-    .freemium-card h3 { margin: 0 0 4px; font-size: 20px; }
-    .freemium-card .preco { font-size: 30px; font-weight: 700; color: var(--gold-light); margin: 8px 0 2px; }
+    .freemium-card.destaque { border-color: rgba(247,200,200, .5); box-shadow: 0 0 0 1px rgba(247,200,200, .14) inset; }
+    .freemium-card h3 { margin: 0 0 4px; font-size: 20px; color: var(--text); }
+    .freemium-card .preco { font-size: 30px; font-weight: 700; color: var(--ouro-rosê); margin: 8px 0 2px; }
     .freemium-card .preco small { font-size: 13px; color: var(--muted); font-weight: 400; }
     .check { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 9px; font-size: 14px; }
     .check li { padding-left: 24px; position: relative; color: #d7d7d7; }
     .check li:before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--ok); font-weight: 700; }
     .nota {
-      margin-top: 18px; border: 1px dashed #3a3423; background: rgba(212, 175, 55, .07);
-      border-radius: 12px; padding: 14px 16px; font-size: 13px; color: #d9cfae;
+      margin-top: 18px; border: 1px dashed #3a3423; background: rgba(247,200,200, .07);
+      border-radius: 12px; padding: 14px 16px; font-size: 13px; color: #e8d5d8;
     }
-    .nota strong { color: var(--gold-light); }
+    .nota strong { color: var(--ouro-rosê); }
 
     .planos-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; align-items: stretch; }
     .plano {
@@ -220,13 +220,13 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
       flex: 1 1 300px; max-width: 374px;
     }
     @media (max-width: 700px) { .plano { flex: 1 1 100%; max-width: 460px; } }
-    .plano.popular { border-color: var(--gold); box-shadow: 0 18px 50px rgba(212, 175, 55, .12); }
+    .plano.popular { border-color: var(--rosa-petalo); box-shadow: 0 18px 50px rgba(247,200,200, .12); }
     .plano .tag {
-      position: absolute; top: -12px; left: 24px; background: var(--gold); color: #171204;
+      position: absolute; top: -12px; left: 24px; background: var(--rosa-petalo); color: #1a1412;
       font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
       padding: 4px 10px; border-radius: 999px;
     }
-    .plano h3 { margin: 0 0 2px; font-size: 18px; }
+    .plano h3 { margin: 0 0 2px; font-size: 18px; color: var(--text); }
     .plano .sub { color: var(--muted); font-size: 13px; min-height: 20px; }
     .plano .valor { font-size: 34px; font-weight: 700; margin: 14px 0 0; }
     .plano .valor small { font-size: 13px; color: var(--muted); font-weight: 400; }
@@ -239,7 +239,7 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
     th { background: #101010; font-size: 12.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
     tbody tr:last-child td { border-bottom: 0; }
     td.yes { color: var(--ok); font-weight: 600; }
-    td.no { color: #9ca3af; }
+    td.no { color: var(--muted); }
     /* Celular: cada linha vira um bloco com o rotulo da coluna, sem rolagem lateral */
     @media (max-width: 700px) {
       .tabela-wrap { border: 0; overflow: visible; }
@@ -270,15 +270,15 @@ $bbv_agendamentos_gratis = $bbv_limite_gratis !== null
     details p { color: var(--muted); margin: 10px 0 0; font-size: 14px; }
 
     .cta-final {
-      border: 1px solid rgba(212, 175, 55, .4); border-radius: 20px; padding: 42px 28px; text-align: center;
-      background: radial-gradient(700px 260px at 50% 0, rgba(212, 175, 55, .16), transparent 70%), var(--panel);
+      border: 1px solid rgba(247,200,200, .4); border-radius: 20px; padding: 42px 28px; text-align: center;
+      background: radial-gradient(700px 260px at 50% 0, rgba(247,200,200, .16), transparent 70%), var(--panel);
     }
-    .cta-final h2 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(26px, 3vw, 36px); margin: 0 0 10px; }
+    .cta-final h2 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(26px, 3vw, 36px); margin: 0 0 10px; color: var(--text); }
     .cta-final p { color: var(--muted); margin: 0 auto 22px; max-width: 540px; }
 
     footer { border-top: 1px solid var(--line); padding: 26px 0 36px; color: var(--muted); font-size: 13px; }
     .foot-inner { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; }
-    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; color: var(--muted); }
   </style>
 </head>
 <body>
