@@ -1029,21 +1029,25 @@ if (!function_exists('bb_tenant_login_por_email')) {
 }
 
 if (!function_exists('bb_login_encaminhar_tenant')) {
-    // Chamado quando o e-mail nao existe no banco do host atual. No dominio
-    // principal, leva a pessoa para a tela de login do estabelecimento dono
-    // do e-mail (a senha continua sendo digitada la, nunca viaja por aqui).
-    // A partir do site de um cliente nao encaminha: isso revelaria o
-    // estabelecimento de outra conta.
+    // Chamado quando o e-mail nao existe no banco do host atual. Leva a pessoa
+    // para a tela de login do estabelecimento dono do e-mail (a senha continua
+    // sendo digitada la, nunca viaja por aqui). Vale no dominio principal e
+    // tambem no site de um cliente: quem cai no endereco errado (link antigo,
+    // favorito de outro estabelecimento) chega ao proprio painel em vez de ler
+    // "usuario ou senha incorretos".
     function bb_login_encaminhar_tenant($pdo_controle, $email)
     {
-        global $tenant_atual, $bb_instalacao_principal;
+        global $tenant_atual;
 
-        if (empty($bb_instalacao_principal) || $tenant_atual) {
-            return false;
-        }
+        $atual_id = (is_array($tenant_atual) && !empty($tenant_atual['id'])) ? (int) $tenant_atual['id'] : 0;
 
         $destino = bb_tenant_login_por_email($pdo_controle, $email);
         if ($destino['estado'] === 'unico') {
+            // Nunca encaminha para o estabelecimento em que a pessoa ja esta:
+            // ali o e-mail nao existe de verdade e repetir a ida daria laco.
+            if ((int) $destino['tenant_id'] === $atual_id) {
+                return false;
+            }
             if (!headers_sent()) {
                 header('Location: ' . $destino['url'], true, 302);
                 exit;
@@ -1051,6 +1055,7 @@ if (!function_exists('bb_login_encaminhar_tenant')) {
             return false;
         }
         if ($destino['estado'] === 'multiplo') {
+            // Sem listar estabelecimentos: so avisa que existe mais de um.
             echo "<script>window.alert('Este e-mail está ligado a mais de um estabelecimento. Entre pelo endereço do estabelecimento que você quer acessar.')</script>";
             echo "<script>window.location='index.php'</script>";
             exit;
