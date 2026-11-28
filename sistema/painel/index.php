@@ -593,6 +593,7 @@ $dataMesInicial = $partesInicial[1];
 				</button>
 			</div>
 			<form method="post" id="form-perfil">
+				<?php echo bb_csrf_field(); ?>
 				<div class="modal-body">
 
 					<div class="row">
@@ -720,6 +721,7 @@ $dataMesInicial = $partesInicial[1];
 				</button>
 			</div>
 			<form method="post" id="form-config" novalidate>
+				<?php echo bb_csrf_field(); ?>
 				<div class="modal-body">
 
 					<div class="row">

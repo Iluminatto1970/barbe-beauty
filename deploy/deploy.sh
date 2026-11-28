@@ -191,6 +191,24 @@ for arquivo in ${PRESERVAR[@]+"${PRESERVAR[@]}"}; do
           fi"
 done
 
+# ------------------------------------------------------------
+# 1.2 uploads do painel (logo, banner, favicon, fotos)
+# ------------------------------------------------------------
+# As imagens enviadas pelos clientes ficam DENTRO da release (images/,
+# sistema/img, sistema/painel/img). Como cada deploy monta uma release nova a
+# partir do git, sem esta copia a logo/banner enviados no painel sumiam na
+# publicacao seguinte - o cliente salvava, via a previa e no dia seguinte o
+# site voltava para as imagens padrao.
+# `cp -n` = nao sobrescreve: arquivos versionados continuam os do commit e so
+# os uploads (que nao existem no git) sao herdados da release atual.
+for d in $WRITABLE_DIRS; do
+  remoto "if [ -d '$ATUAL/$d' ]; then
+            mkdir -p '$RELEASE_BASE/.incoming/$d'
+            cp -a -n '$ATUAL/$d/.' '$RELEASE_BASE/.incoming/$d/' 2>/dev/null || true
+          fi"
+done
+log "uploads herdados da release atual: $WRITABLE_DIRS"
+
 remoto "mv '$RELEASE_BASE/.incoming' '$RELEASE_BASE/$RELEASE'"
 
 # ------------------------------------------------------------
