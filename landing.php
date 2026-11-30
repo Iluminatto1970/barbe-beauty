@@ -6,6 +6,12 @@
 // hero, servicos, profissionais (com foto), depoimentos e contato.
 // O botao "Entrar no site" aponta para index.php?site=1. Pode ser
 // vista de novo a qualquer momento em /landing.php ou /?landing=1.
+//
+// Segmento:
+//   - site de um estabelecimento: segue SEMPRE a configuracao dele
+//     (barbearia ou salao), com as imagens e textos do tema;
+//   - demonstracao do SaaS: abre no salao e o visitante escolhe a
+//     versao no seletor da hero (guardada no cookie bb_segmento).
 // ============================================================
 require_once(__DIR__ . '/sistema/conexao.php');
 
@@ -16,16 +22,83 @@ if (!function_exists('lp_e')) {
     }
 }
 
-$lp_seg = (isset($segmento) && $segmento === 'salao') ? 'salao' : 'barbearia';
+if (!function_exists('lp_whats_exibicao')) {
+    function lp_whats_exibicao($valor)
+    {
+        $valor = trim((string) $valor);
+        $digitos = preg_replace('/\D+/', '', $valor);
+        if (strlen($digitos) === 13 && substr($digitos, 0, 2) === '55') {
+            $digitos = substr($digitos, 2);
+        } elseif (strlen($digitos) === 12 && substr($digitos, 0, 2) === '55') {
+            $digitos = substr($digitos, 2);
+        }
+        if (strlen($digitos) === 11) {
+            return '(' . substr($digitos, 0, 2) . ') ' . substr($digitos, 2, 5) . '-' . substr($digitos, 7);
+        }
+        if (strlen($digitos) === 10) {
+            return '(' . substr($digitos, 0, 2) . ') ' . substr($digitos, 2, 4) . '-' . substr($digitos, 6);
+        }
+        return $valor;
+    }
+}
+
+if (!function_exists('lp_instagram_exibicao')) {
+    function lp_instagram_exibicao($url)
+    {
+        $url = trim((string) $url);
+        if ($url === '') {
+            return '';
+        }
+        if (preg_match('~instagram\.com/([^/?#]+)~i', $url, $match)) {
+            return '@' . ltrim(rawurldecode($match[1]), '@');
+        }
+        return $url;
+    }
+}
+
+$lp_demo = bb_site_demo();
+
+// Tema efetivo da landing (padrao do produto: salao)
+$lp_seg = (isset($segmento) && $segmento === 'barbearia') ? 'barbearia' : 'salao';
+if ($lp_demo) {
+    $lp_seg_get = (isset($_GET['segmento']) && in_array($_GET['segmento'], array('barbearia', 'salao'), true))
+        ? $_GET['segmento'] : '';
+    if ($lp_seg_get !== '') {
+        $lp_seg = $lp_seg_get;
+        if (!headers_sent()) {
+            setcookie('bb_segmento', $lp_seg, time() + 31536000, '/');
+        }
+        $_COOKIE['bb_segmento'] = $lp_seg;
+    } elseif (isset($_COOKIE['bb_segmento']) && in_array($_COOKIE['bb_segmento'], array('barbearia', 'salao'), true)) {
+        $lp_seg = $_COOKIE['bb_segmento'];
+    }
+}
+
+// Troca nome, banner, textos e contatos para a identidade do tema escolhido.
+// Sem config_salao, mantem os dados principais e so adapta a apresentacao.
+bb_aplicar_segmento($lp_seg);
+
 $lp_nome = isset($nome_sistema) ? (string) $nome_sistema : 'Barbearia PRO';
-$lp_banner = isset($img_banner_index) ? (string) $img_banner_index : 'foto_salao.jpg';
-// Banner inicial com ar de salão; o seletor abaixo troca para barbearia se desejado
+$lp_banner = isset($img_banner_index) ? (string) $img_banner_index : '';
 $lp_logo = isset($logo_sistema) ? (string) $logo_sistema : '';
 $lp_endereco = isset($endereco_sistema) ? (string) $endereco_sistema : '';
 $lp_whats = isset($tel_whatsapp) ? (string) $tel_whatsapp : '';
+$lp_whats_exibicao = lp_whats_exibicao((isset($whatsapp_sistema) && trim((string) $whatsapp_sistema) !== '') ? $whatsapp_sistema : $lp_whats);
 $lp_instagram = isset($instagram_sistema) ? (string) $instagram_sistema : '';
+$lp_instagram_exibicao = lp_instagram_exibicao($lp_instagram);
 $lp_sobre = isset($texto_sobre) ? trim(strip_tags((string) $texto_sobre)) : '';
 $lp_dourado = ($lp_seg === 'salao') ? '#c9a0a6' : '#d9b26a';
+
+// Imagens do tema: um salao nunca herda o banner/foto da barbearia.
+if ($lp_seg === 'salao') {
+    if (($lp_banner === '' || $lp_banner === 'banner.jpg' || $lp_banner === 'foto_barbearia.jpg')
+        && is_file(__DIR__ . '/images/salao-banner.jpg')) {
+        $lp_banner = 'salao-banner.jpg';
+    }
+    if (($lp_logo === '' || $lp_logo === 'logo.png') && is_file(__DIR__ . '/images/logo-salao.png')) {
+        $lp_logo = 'logo-salao.png';
+    }
+}
 
 // Quando o estabelecimento ainda nao trocou o texto padrao do painel,
 // a landing usa um texto proprio em vez de mostrar o placeholder.
@@ -49,19 +122,48 @@ try {
 }
 
 try {
-    $q = $pdo->query("SELECT * FROM usuarios WHERE atendimento = 'Sim' AND ativo = 'Sim'" . bb_filtro_profissionais() . " ORDER BY id ASC LIMIT 6");
-    $lp_profissionais = $q->fetchAll(PDO::FETCH_ASSOC);
+    if ($lp_demo) {
+        // Na demonstração, prefira a equipe exclusiva do segmento escolhido.
+        // Só cai na regra inclusiva (quem atende nos dois temas) se o tema
+        // ainda não tiver equipe própria cadastrada.
+        $q = $pdo->prepare("SELECT * FROM usuarios WHERE atendimento = 'Sim' AND ativo = 'Sim' AND segmento = :seg ORDER BY id ASC LIMIT 6");
+        $q->execute(array(':seg' => $lp_seg));
+        $lp_profissionais = $q->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($lp_profissionais)) {
+            // Sem equipe própria do tema, usa só quem atende nos dois (ou não
+            // tem tema definido) — nunca a equipe exclusiva do outro segmento.
+            $q = $pdo->query("SELECT * FROM usuarios WHERE atendimento = 'Sim' AND ativo = 'Sim'
+                AND (segmento IS NULL OR segmento = '' OR segmento = 'ambos')
+                ORDER BY id ASC LIMIT 6");
+            $lp_profissionais = $q->fetchAll(PDO::FETCH_ASSOC);
+        }
+    } else {
+        $q = $pdo->query("SELECT * FROM usuarios WHERE atendimento = 'Sim' AND ativo = 'Sim'" . bb_filtro_profissionais() . " ORDER BY id ASC LIMIT 6");
+        $lp_profissionais = $q->fetchAll(PDO::FETCH_ASSOC);
+    }
 } catch (Exception $e) {
     $lp_profissionais = array();
 }
 
 try {
-    $sql_dep = "SELECT * FROM comentarios WHERE ativo = 'Sim'"
-        . " AND (segmento IS NULL OR segmento = '' OR segmento = 'ambos' OR segmento = :seg)"
-        . " ORDER BY id DESC LIMIT 6";
+    // Idem para os depoimentos: na vitrine, só os do tema atual; no site do
+    // cliente, aceita também os depoimentos gerais (sem segmento/ambos).
+    $sql_dep = "SELECT * FROM comentarios WHERE ativo = 'Sim'";
+    if ($lp_demo) {
+        $sql_dep .= " AND segmento = :seg";
+    } else {
+        $sql_dep .= " AND (segmento IS NULL OR segmento = '' OR segmento = 'ambos' OR segmento = :seg)";
+    }
+    $sql_dep .= " ORDER BY id DESC LIMIT 6";
     $q = $pdo->prepare($sql_dep);
     $q->execute(array(':seg' => $lp_seg));
     $lp_depoimentos = $q->fetchAll(PDO::FETCH_ASSOC);
+    if ($lp_demo && empty($lp_depoimentos)) {
+        $q = $pdo->query("SELECT * FROM comentarios WHERE ativo = 'Sim'
+            AND (segmento IS NULL OR segmento = '' OR segmento = 'ambos')
+            ORDER BY id DESC LIMIT 6");
+        $lp_depoimentos = $q->fetchAll(PDO::FETCH_ASSOC);
+    }
 } catch (Exception $e) {
     $lp_depoimentos = array();
 }
@@ -96,217 +198,19 @@ function lp_iniciais($nome)
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
   <title><?php echo lp_e($lp_nome); ?></title>
   <meta name="description" content="<?php echo lp_e($lp_sobre); ?>">
-  <?php if ($lp_logo !== '') { ?>
+  <?php if ($lp_logo !== '' && is_file(__DIR__ . '/images/' . $lp_logo)) { ?>
   <link rel="shortcut icon" href="images/<?php echo lp_e($lp_logo); ?>" type="image/x-icon">
+  <?php } elseif (isset($icone_site) && $icone_site !== '' && is_file(__DIR__ . '/images/' . $icone_site)) { ?>
+  <link rel="shortcut icon" href="images/<?php echo lp_e($icone_site); ?>" type="image/x-icon">
   <?php } ?>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --lp-rosa-petalo: #f7c8c8;
-      --lp-ouro-rosê: #e8b4bc;
-      --lp-dourado: <?php echo $lp_dourado; ?>;
-      --lp-fundo: #0d0f10;
-      --lp-fundo-2: #1a1c21;
-      --lp-card: rgba(255, 255, 255, .03);
-      --lp-borda: rgba(255, 255, 255, .08);
-      --lp-texto: #f0f4f7;
-      --lp-fraco: #8892a0;
-      --lp-accento: #f7c8c8;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
-    body {
-      background: var(--lp-fundo);
-      color: var(--lp-texto);
-      font-family: 'Poppins', system-ui, -apple-system, sans-serif;
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-    a { color: inherit; text-decoration: none; }
-    img { max-width: 100%; display: block; }
-    .lp-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 22px; }
-    h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; line-height: 1.15; margin: 0; }
-    .lp-kicker {
-      display: inline-block; font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
-      color: var(--lp-rosa-petalo); font-weight: 600; margin-bottom: 16px;
-    }
-    .lp-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      padding: 14px 28px; border-radius: 999px; font-size: 14px; font-weight: 600;
-      border: 1px solid transparent; transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
-      cursor: pointer;
-    }
-    .lp-btn:hover { transform: translateY(-2px); }
-    .lp-btn-principal {
-      background: var(--lp-rosa-petalo); color: #1a1412;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
-    }
-    .lp-btn-secundario { border-color: var(--lp-borda); background: rgba(255,255,255,.02); color: var(--lp-texto); }
-    .lp-btn-secundario:hover { background: rgba(255,255,255,.05); }
-
-    /* ---------- cabecalho + selo de demonstracao ---------- */
-    /* Faixa e menu ficam no fluxo normal: em qualquer largura o hero
-       comeca abaixo deles, sem sobreposicao. */
-    .lp-cabeca { position: relative; z-index: 5; background: #070d10; }
-    .lp-faixa-demo {
-      background: rgba(13,15,16,.94); border-bottom: 1px solid rgba(247,200,200,.34);
-      font-size: 12.5px; color: #c8a0a8;
-    }
-    .lp-faixa-demo .lp-wrap {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-      gap: 4px 12px; padding: 7px 22px; text-align: center;
-    }
-    .lp-faixa-demo b { color: var(--lp-ouro-rosê); font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; }
-    .lp-faixa-demo a { color: var(--lp-ouro-rosê); font-weight: 600; white-space: nowrap; }
-    .lp-faixa-demo a:hover { text-decoration: underline; }
-    .lp-nota-demo { font-size: 12.5px; color: #8b979e; margin: 16px 0 0; max-width: 480px; }
-
-    /* ---------- topo ---------- */
-    .lp-topo {
-      padding: 18px 0; border-bottom: 1px solid rgba(255,255,255,.08);
-    }
-    .lp-topo .lp-wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .lp-marca { display: flex; align-items: center; gap: 12px; font-family: 'Playfair Display', serif; font-size: clamp(15px, 4.2vw, 20px); letter-spacing: .5px; white-space: nowrap; min-width: 0; }
-    .lp-marca img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 1px solid var(--lp-borda); flex: 0 0 auto; }
-    .lp-topo-links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--lp-fraco); flex: 0 0 auto; }
-    .lp-topo-links a:hover { color: var(--lp-dourado); }
-    .lp-topo-cta { padding: 10px 22px; font-size: 14px; white-space: nowrap; }
-    @media (max-width: 720px) {
-      .lp-topo { padding: 12px 0; }
-      .lp-topo-links > a:not(.lp-topo-cta) { display: none; }
-      .lp-marca { gap: 10px; }
-      .lp-marca img { width: 32px; height: 32px; }
-      .lp-topo-cta { padding: 8px 14px; font-size: 12.5px; }
-      .lp-faixa-demo { font-size: 11.5px; }
-      .lp-faixa-demo .lp-wrap { gap: 2px 8px; padding: 6px 14px; }
-    }
-    @media (max-width: 380px) {
-      .lp-marca img { display: none; }
-    }
-
-    /* ---------- hero ---------- */
-    .lp-hero {
-      position: relative; min-height: 82vh; display: flex; align-items: center;
-      padding: 68px 0 84px; overflow: hidden;
-    }
-    .lp-hero-bg { position: absolute; inset: 0; }
-    .lp-hero-bg img { width: 100%; height: 100%; object-fit: cover; }
-    .lp-hero-bg::after {
-      content: ''; position: absolute; inset: 0;
-      background: linear-gradient(100deg, rgba(13,15,16,.94) 12%, rgba(13,15,16,.72) 55%, rgba(13,15,16,.45) 100%);
-    }
-    .lp-hero .lp-wrap { position: relative; z-index: 2; }
-    .lp-hero-conteudo { max-width: 660px; }
-    .lp-hero h1 { font-size: clamp(38px, 6vw, 68px); margin-bottom: 22px; }
-    .lp-hero h1 span { color: var(--lp-ouro-rosê); }
-    .lp-hero p { font-size: 17px; color: var(--lp-fraco); max-width: 520px; margin: 0 0 34px; }
-    .lp-hero-acoes { display: flex; flex-wrap: wrap; gap: 14px; }
-    .lp-hero-selos { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 46px; font-size: 13px; color: var(--lp-fraco); }
-    .lp-hero-selos span { display: inline-flex; align-items: center; gap: 8px; }
-    .lp-hero-selos b { color: var(--lp-ouro-rosê); font-size: 16px; }
-
-    /* ---------- faixa ---------- */
-    .lp-faixa { background: var(--lp-fundo-2); border-top: 1px solid var(--lp-borda); border-bottom: 1px solid var(--lp-borda); padding: 26px 0; }
-    .lp-faixa .lp-wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; text-align: center; }
-    .lp-faixa strong { display: block; font-size: 15px; margin-bottom: 4px; }
-    .lp-faixa small { color: var(--lp-fraco); font-size: 13px; }
-    @media (max-width: 720px) { .lp-faixa .lp-wrap { grid-template-columns: 1fr; gap: 18px; } }
-
-    /* ---------- secoes ---------- */
-    .lp-secao { padding: 96px 0; }
-    .lp-secao-alt { background: var(--lp-fundo-2); }
-    .lp-secao-cabecalho { text-align: center; max-width: 620px; margin: 0 auto 52px; }
-    .lp-secao-cabecalho h2 { font-size: clamp(28px, 4vw, 42px); margin-bottom: 14px; }
-    .lp-secao-cabecalho p { color: var(--lp-fraco); margin: 0; font-size: 16px; }
-
-    .lp-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-    @media (max-width: 960px) { .lp-grade { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 620px) { .lp-grade { grid-template-columns: 1fr; } }
-
-    .lp-card {
-      background: var(--lp-card); border: 1px solid var(--lp-borda); border-radius: 18px;
-      overflow: hidden; display: flex; flex-direction: column;
-      transition: transform .25s ease, border-color .25s ease;
-    }
-    .lp-card:hover { transform: translateY(-6px); border-color: rgba(247,200,200,.35); }
-    /* padding-top mantem a moldura 4:3 mesmo sem imagem (avatar de iniciais) */
-    .lp-card-img { position: relative; align-self: stretch; width: 100%; padding-top: 75%; background: #0d1518; overflow: hidden; }
-    .lp-card-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .lp-card-corpo { padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .lp-card-corpo h3 { font-size: 20px; }
-    .lp-card-corpo p { color: var(--lp-fraco); font-size: 14px; margin: 0; }
-    .lp-preco { font-family: 'Playfair Display', serif; color: var(--lp-dourado); font-size: 22px; margin-top: auto; }
-
-    /* profissionais */
-    .lp-prof { text-align: center; align-items: center; }
-    .lp-prof-foto { padding-top: 100%; }
-    .lp-prof-foto img { object-position: center 20%; }
-    .lp-avatar {
-      display: flex; align-items: center; justify-content: center;
-      position: absolute; inset: 0; font-family: 'Playfair Display', serif;
-      font-size: 44px; color: #fff; letter-spacing: 2px;
-      background: linear-gradient(135deg, #1b2a30, #0d1518);
-    }
-    .lp-prof .lp-card-corpo { align-items: center; text-align: center; }
-    .lp-prof-cargo { color: var(--lp-ouro-rosê); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
-    .lp-link { display: inline-block; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--lp-dourado); }
-    .lp-link:hover { text-decoration: underline; }
-
-    /* depoimentos */
-    .lp-dep { padding: 24px; }
-    .lp-dep p { font-size: 15px; color: #e8d5d8; font-style: italic; margin: 0 0 18px; }
-    .lp-dep-autor { display: flex; align-items: center; gap: 12px; }
-    .lp-dep-autor img, .lp-dep-autor .lp-avatar-mini {
-      width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: 0 0 42px;
-    }
-    .lp-avatar-mini {
-      display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600;
-      background: #1b2a30; color: var(--lp-dourado);
-    }
-    .lp-dep-autor strong { font-size: 14px; display: block; }
-    .lp-estrelas { color: var(--lp-dourado); font-size: 12px; letter-spacing: 3px; }
-
-    /* contato */
-    .lp-contato { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 32px; align-items: center; }
-    @media (max-width: 900px) { .lp-contato { grid-template-columns: minmax(0, 1fr); } }
-    .lp-contato > div, .lp-lista, .lp-lista li, .lp-lista li > div { min-width: 0; }
-    .lp-contato h2, .lp-contato p, .lp-lista a, .lp-lista div { overflow-wrap: anywhere; }
-    .lp-contato h2 { font-size: clamp(28px, 4vw, 40px); margin-bottom: 16px; }
-    .lp-contato p { color: var(--lp-fraco); margin: 0 0 26px; }
-    .lp-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
-    .lp-lista li { display: flex; gap: 14px; align-items: flex-start; font-size: 15px; }
-    .lp-icone {
-      flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px;
-      background: rgba(217,178,106,.12); color: var(--lp-dourado);
-      display: flex; align-items: center; justify-content: center; font-size: 17px;
-    }
-    .lp-lista small { display: block; color: #8b979e; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 2px; }
-    .lp-lista a { border-bottom: 1px solid transparent; }
-    .lp-lista a:hover { border-color: var(--lp-dourado); }
-
-    /* cta final */
-    .lp-cta { text-align: center; padding: 90px 0; background: linear-gradient(135deg, #0f1c22, #0a1215); border-top: 1px solid var(--lp-borda); }
-    .lp-cta h2 { font-size: clamp(28px, 4vw, 44px); margin-bottom: 16px; }
-    .lp-cta p { color: var(--lp-fraco); max-width: 520px; margin: 0 auto 30px; }
-
-    /* rodape */
-    .lp-rodape { padding: 30px 0; border-top: 1px solid var(--lp-borda); font-size: 13px; color: #7f8b92; }
-    .lp-rodape .lp-wrap { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-    .lp-rodape a:hover { color: var(--lp-dourado); }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/landing.css">
+  <style>:root { --lp-destaque: <?php echo $lp_dourado; ?>; }</style>
 </head>
-<body>
-
-  <!-- Seletor de segmento: salão ou barbearia -->
-  <div class="lp-segmento-selector" style="text-align:center; padding:20px 0;">
-    <span style="color:var(--lp-dourado); font-weight:600; margin-right:24px;">Escolha o segmento:</span>
-    <a class="lp-btn lp-btn-principal" style="padding:10px 24px; font-size:14px;" href="?segmento=salao&landing=1">Salão de Beleza</a>
-    <span style="color:var(--lp-fraco); margin:0 24px;">|</span>
-    <a class="lp-btn lp-btn-secundario" style="padding:10px 24px; font-size:14px;" href="?segmento=barbearia&landing=1">Barbearia</a>
-  </div>
+<body data-seg="<?php echo lp_e($lp_seg); ?>">
 
   <div class="lp-cabeca">
-  <?php if (bb_site_demo()) { ?>
+  <?php if ($lp_demo) { ?>
   <div class="lp-faixa-demo" role="note">
     <div class="lp-wrap">
       <span><b>Demonstração</b> — este site é um exemplo do sistema Barbearia PRO: o agendamento e o painel são simulados para <?php echo $lp_seg === 'salao' ? 'salão' : 'barbearia'; ?>.</span>
@@ -324,6 +228,7 @@ function lp_iniciais($nome)
       </a>
       <nav class="lp-topo-links">
         <a href="#servicos">Serviços</a>
+        <?php if ($lp_demo) { ?><a href="#recursos">Recursos</a><?php } ?>
         <a href="#profissionais">Profissionais</a>
         <a href="#contato">Contato</a>
         <a class="lp-btn lp-btn-principal lp-topo-cta" href="index.php?site=1">Entrar no site</a>
@@ -333,21 +238,35 @@ function lp_iniciais($nome)
   </div>
 
   <section class="lp-hero">
+    <?php if ($lp_seg !== 'salao') { ?>
     <div class="lp-hero-bg">
       <?php if (is_file(__DIR__ . '/images/' . $lp_banner)) { ?>
       <img src="images/<?php echo lp_e($lp_banner); ?>" alt="">
       <?php } ?>
     </div>
+    <?php } ?>
     <div class="lp-wrap">
+      <div class="lp-hero-grid">
       <div class="lp-hero-conteudo">
         <span class="lp-kicker"><?php echo $lp_seg === 'salao' ? 'Salão de beleza' : 'Barbearia'; ?> · <?php echo lp_e($lp_nome); ?></span>
         <h1><?php echo $lp_seg === 'salao' ? 'Sua beleza em <span>boas mãos</span>.' : 'Seu estilo, feito com <span>precisão</span>.'; ?></h1>
         <p><?php echo lp_e($lp_sobre); ?> Agende em segundos, escolha seu profissional e chegue sem esperar.</p>
+
+        <?php if ($lp_demo) { ?>
+        <div class="lp-hero-segmento" role="group" aria-label="Escolher versão da demonstração">
+          <span class="lp-hero-segmento-rotulo">Ver demonstração</span>
+          <div class="lp-seg-opcoes">
+            <a class="lp-seg<?php echo $lp_seg === 'salao' ? ' ativo' : ''; ?>" href="?segmento=salao&amp;landing=1"<?php echo $lp_seg === 'salao' ? ' aria-current="true"' : ''; ?>>Salão de beleza</a>
+            <a class="lp-seg<?php echo $lp_seg === 'barbearia' ? ' ativo' : ''; ?>" href="?segmento=barbearia&amp;landing=1"<?php echo $lp_seg === 'barbearia' ? ' aria-current="true"' : ''; ?>>Barbearia</a>
+          </div>
+        </div>
+        <?php } ?>
+
         <div class="lp-hero-acoes">
           <a class="lp-btn lp-btn-principal" href="agendamentos">Agendar horário</a>
           <a class="lp-btn lp-btn-secundario" href="#servicos">Ver serviços</a>
         </div>
-        <?php if (bb_site_demo()) { ?>
+        <?php if ($lp_demo) { ?>
         <p class="lp-nota-demo">Demonstração: o agendamento e o painel são exemplos do sistema — nenhuma reserva é registrada de verdade.</p>
         <?php } ?>
         <div class="lp-hero-selos">
@@ -362,6 +281,12 @@ function lp_iniciais($nome)
           <?php } ?>
         </div>
       </div>
+      <?php if ($lp_seg === 'salao' && is_file(__DIR__ . '/images/' . $lp_banner)) { ?>
+      <figure class="lp-hero-figura">
+        <img src="images/<?php echo lp_e($lp_banner); ?>" alt="<?php echo lp_e($lp_nome); ?>">
+      </figure>
+      <?php } ?>
+      </div>
     </div>
   </section>
 
@@ -373,22 +298,81 @@ function lp_iniciais($nome)
     </div>
   </section>
 
+  <?php if ($lp_demo) { ?>
+  <!-- Recursos do sistema: apresentacao do produto (nao aparece no site de um cliente) -->
+  <section class="lp-secao" id="recursos">
+    <div class="lp-wrap">
+      <div class="lp-secao-cabecalho">
+        <span class="lp-kicker">O sistema por dentro</span>
+        <h2>Muito mais que uma página de agendamento</h2>
+        <p>Do primeiro clique do cliente ao fechamento do caixa: site, agenda, equipe, financeiro, estoque e fidelidade no mesmo sistema — com um painel completo para o seu estabelecimento.</p>
+      </div>
+      <div class="lp-grade">
+        <div class="lp-card lp-recurso">
+          <span class="lp-recurso-icone">◷</span>
+          <h3>Agendamento online 24h</h3>
+          <p>O cliente escolhe serviço, profissional, dia e horário sozinho. A agenda se organiza sem troca de mensagens e sem espera.</p>
+        </div>
+        <div class="lp-card lp-recurso">
+          <span class="lp-recurso-icone">✦</span>
+          <h3>Site próprio com a sua marca</h3>
+          <p>Página pública com serviços, equipe, depoimentos, produtos e contato. Nome, logo, banner e textos editáveis no painel.</p>
+        </div>
+        <div class="lp-card lp-recurso">
+          <span class="lp-recurso-icone">▤</span>
+          <h3>Painel de gestão completo</h3>
+          <p>Agenda por profissional, clientes com histórico, serviços, produtos, cargos e permissões de acesso por módulo.</p>
+        </div>
+        <div class="lp-card lp-recurso">
+          <span class="lp-recurso-icone">◈</span>
+          <h3>Financeiro e comissões</h3>
+          <p>Contas a pagar e a receber, vendas, entradas e saídas. Comissão calculada por serviço e por profissional.</p>
+        </div>
+        <div class="lp-card lp-recurso">
+          <span class="lp-recurso-icone">☰</span>
+          <h3>Estoque e fornecedores</h3>
+          <p>Cadastro de produtos, controle de entrada e saída, alerta de estoque baixo e histórico de compras.</p>
+        </div>
+        <div class="lp-card lp-recurso">
+          <span class="lp-recurso-icone">★</span>
+          <h3>Fidelidade e retorno</h3>
+          <p>Cartão fidelidade, data de retorno e histórico do cliente para trazer de volta quem já confia no seu trabalho.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <?php } ?>
+
   <?php if (!empty($lp_servicos)) { ?>
-  <section class="lp-secao" id="servicos">
+  <section class="lp-secao <?php echo $lp_demo ? 'lp-secao-alt' : ''; ?>" id="servicos">
     <div class="lp-wrap">
       <div class="lp-secao-cabecalho">
         <span class="lp-kicker">Serviços</span>
-        <h2>O que fazemos por você</h2>
-        <p>Preços claros e atendimento profissional. Escolha o seu e reserve o horário.</p>
+        <h2><?php echo $lp_seg === 'salao' ? 'Beleza de ponta a ponta' : 'Seu visual em boas mãos'; ?></h2>
+        <p><?php echo $lp_seg === 'salao' ? 'Cabelo, coloração, unhas e estética com preços claros. Escolha o seu e reserve o horário.' : 'Preços claros e atendimento profissional. Escolha o seu e reserve o horário.'; ?></p>
       </div>
       <div class="lp-grade">
-        <?php foreach ($lp_servicos as $s) {
+        <?php $s_idx = 0; foreach ($lp_servicos as $s) {
             $s_foto = trim((string) $s['foto']);
             $s_url = '';
             if ($s_foto !== '' && is_file(__DIR__ . '/sistema/painel/img/servicos/' . $s_foto)) {
                 $s_url = 'sistema/painel/img/servicos/' . implode('/', array_map('rawurlencode', explode('/', $s_foto)));
             }
+            // Vitrine do salão: se a foto ainda for de um serviço masculino,
+            // usa uma das fotos do tema salão em vez de mostrar barbearia.
+            if ($lp_demo && $lp_seg === 'salao') {
+                $s_foto_salao = (strpos($s_foto, 'salao-') === 0);
+                $s_parece_barbearia = (!$s_foto_salao && preg_match('/corte|barba|degrade|bigode|masculin|infantil|completo/i', $s_foto));
+                if ($s_url === '' || $s_parece_barbearia) {
+                    $s_alternativas = array('salao-corte-feminino.jpg', 'salao-coloracao.jpg', 'salao-manicure.jpg');
+                    $s_escolhida = $s_alternativas[$s_idx % count($s_alternativas)];
+                    if (is_file(__DIR__ . '/sistema/painel/img/servicos/' . $s_escolhida)) {
+                        $s_url = 'sistema/painel/img/servicos/' . $s_escolhida;
+                    }
+                }
+            }
             $s_preco = number_format((float) $s['valor'], 2, ',', '.');
+            $s_idx++;
         ?>
         <div class="lp-card">
           <div class="lp-card-img">
@@ -409,7 +393,7 @@ function lp_iniciais($nome)
   <?php } ?>
 
   <?php if (!empty($lp_profissionais)) { ?>
-  <section class="lp-secao lp-secao-alt" id="profissionais">
+  <section class="lp-secao" id="profissionais">
     <div class="lp-wrap">
       <div class="lp-secao-cabecalho">
         <span class="lp-kicker">Equipe</span>
@@ -441,7 +425,7 @@ function lp_iniciais($nome)
   <?php } ?>
 
   <?php if (!empty($lp_depoimentos)) { ?>
-  <section class="lp-secao">
+  <section class="lp-secao lp-secao-alt">
     <div class="lp-wrap">
       <div class="lp-secao-cabecalho">
         <span class="lp-kicker">Depoimentos</span>
@@ -473,7 +457,98 @@ function lp_iniciais($nome)
   </section>
   <?php } ?>
 
-  <section class="lp-secao lp-secao-alt" id="contato">
+  <?php if ($lp_demo) { ?>
+  <!-- Vantagens: por que o sistema serve para saloes e barbearias -->
+  <section class="lp-secao" id="vantagens">
+    <div class="lp-wrap">
+      <div class="lp-dois">
+        <div>
+          <span class="lp-kicker">Vantagens</span>
+          <h2><?php echo $lp_seg === 'salao' ? 'Feito para o dia a dia do seu salão' : 'Feito para o dia a dia da sua barbearia'; ?></h2>
+          <p>Um único sistema para organizar a agenda, a equipe, o caixa e o relacionamento com o cliente. Sem instalar nada e sem planilhas paralelas.</p>
+          <ul class="lp-lista-check">
+            <li><span class="lp-check">✓</span><span><b>Sem instalação:</b> funciona no navegador do computador, do tablet e do celular.</span></li>
+            <li><span class="lp-check">✓</span><span><b>Dois segmentos, uma plataforma:</b> o tema muda para salão ou barbearia sem trocar de sistema.</span></li>
+            <li><span class="lp-check">✓</span><span><b>Dados separados:</b> cada estabelecimento tem o próprio banco e a própria credencial.</span></li>
+            <li><span class="lp-check">✓</span><span><b>Atualizações contínuas:</b> recursos novos chegam para todos os planos sem reinstalação.</span></li>
+            <li><span class="lp-check">✓</span><span><b>Pronto para crescer:</b> do primeiro profissional à equipe completa, com permissões por cargo.</span></li>
+          </ul>
+        </div>
+        <div class="lp-tech">
+          <span class="lp-tech-rotulo">Fluxo completo</span>
+          <h3>Do celular do cliente ao caixa</h3>
+          <p>O caminho inteiro do atendimento acontece dentro do sistema.</p>
+          <ol class="lp-passos">
+            <li><span><b>Cliente agenda</b><span>Escolhe o serviço, o profissional e o melhor horário no site.</span></span></li>
+            <li><span><b>Equipe recebe</b><span>A agenda do dia já aparece organizada no painel.</span></span></li>
+            <li><span><b>Atendimento acontece</b><span>Histórico, retorno e fidelidade ficam registrados no cliente.</span></span></li>
+            <li><span><b>Caixa fecha</b><span>Venda, comissão e contas a receber entram automaticamente no financeiro.</span></span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tecnologia: frontend, backend, isolamento e seguranca -->
+  <section class="lp-secao lp-secao-alt" id="tecnologia">
+    <div class="lp-wrap">
+      <div class="lp-secao-cabecalho">
+        <span class="lp-kicker">Tecnologia</span>
+        <h2>Construído de ponta a ponta</h2>
+        <p>Da interface que o cliente usa até o banco de dados que guarda cada atendimento — com isolamento entre estabelecimentos e foco em segurança.</p>
+      </div>
+      <div class="lp-tech-grid">
+        <div class="lp-tech">
+          <span class="lp-tech-rotulo">Frontend</span>
+          <h3>A experiência de quem agenda</h3>
+          <p>Interface responsiva e leve, pensada para o celular: o cliente conclui o agendamento em poucos toques, sem cadastro complicado.</p>
+          <div class="lp-chip-lista">
+            <span class="lp-chip">HTML5 e CSS3</span>
+            <span class="lp-chip">JavaScript</span>
+            <span class="lp-chip">Bootstrap</span>
+            <span class="lp-chip">AJAX</span>
+            <span class="lp-chip">Tema claro e escuro</span>
+          </div>
+        </div>
+        <div class="lp-tech">
+          <span class="lp-tech-rotulo">Backend</span>
+          <h3>A operação do estabelecimento</h3>
+          <p>Regras de agenda, financeiro, comissões e estoque processadas no servidor, com consultas parametrizadas e relatórios em PDF.</p>
+          <div class="lp-chip-lista">
+            <span class="lp-chip">PHP</span>
+            <span class="lp-chip">MySQL</span>
+            <span class="lp-chip">PDO</span>
+            <span class="lp-chip">Relatórios PDF</span>
+            <span class="lp-chip">Multiusuário</span>
+          </div>
+        </div>
+        <div class="lp-tech">
+          <span class="lp-tech-rotulo">Multiestabelecimento</span>
+          <h3>Cada loja no seu espaço</h3>
+          <p>Cada estabelecimento tem subdomínio próprio, banco de dados separado e uma credencial exclusiva, sem enxergar os dados de outro.</p>
+          <div class="lp-chip-lista">
+            <span class="lp-chip">Subdomínio próprio</span>
+            <span class="lp-chip">Banco isolado</span>
+            <span class="lp-chip">Credencial exclusiva</span>
+          </div>
+        </div>
+        <div class="lp-tech">
+          <span class="lp-tech-rotulo">Segurança</span>
+          <h3>Acesso protegido</h3>
+          <p>Senhas com hash forte, proteção contra envio de formulários falsos, limite de tentativas de login e permissões por módulo.</p>
+          <div class="lp-chip-lista">
+            <span class="lp-chip">Senhas com bcrypt</span>
+            <span class="lp-chip">Proteção CSRF</span>
+            <span class="lp-chip">Anti brute-force</span>
+            <span class="lp-chip">Permissões por cargo</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <?php } ?>
+
+  <section class="lp-secao <?php echo ($lp_demo ? '' : 'lp-secao-alt'); ?>" id="contato">
     <div class="lp-wrap">
       <div class="lp-contato">
         <div>
@@ -487,10 +562,22 @@ function lp_iniciais($nome)
           <li><span class="lp-icone">⌖</span><div><small>Endereço</small><?php echo lp_e($lp_endereco); ?></div></li>
           <?php } ?>
           <?php if ($lp_whats !== '') { ?>
-          <li><span class="lp-icone">☎</span><div><small>WhatsApp</small><a href="http://api.whatsapp.com/send?1=pt_BR&phone=<?php echo lp_e($lp_whats); ?>" target="_blank" rel="noopener"><?php echo lp_e($lp_whats); ?></a></div></li>
+          <li><span class="lp-icone">☎</span><div><small>WhatsApp</small>
+          <?php if ($lp_demo) { ?>
+          <a aria-disabled="true" tabindex="-1" title="Contato fictício de demonstração"><?php echo lp_e($lp_whats_exibicao); ?></a>
+          <?php } else { ?>
+          <a href="http://api.whatsapp.com/send?1=pt_BR&phone=<?php echo lp_e($lp_whats); ?>" target="_blank" rel="noopener"><?php echo lp_e($lp_whats_exibicao); ?></a>
+          <?php } ?>
+          </div></li>
           <?php } ?>
           <?php if ($lp_instagram !== '') { ?>
-          <li><span class="lp-icone">◎</span><div><small>Instagram</small><a href="<?php echo lp_e($lp_instagram); ?>" target="_blank" rel="noopener"><?php echo lp_e($lp_instagram); ?></a></div></li>
+          <li><span class="lp-icone">◎</span><div><small>Instagram</small>
+          <?php if ($lp_demo) { ?>
+          <a aria-disabled="true" tabindex="-1" title="Contato fictício de demonstração"><?php echo lp_e($lp_instagram_exibicao); ?></a>
+          <?php } else { ?>
+          <a href="<?php echo lp_e($lp_instagram); ?>" target="_blank" rel="noopener"><?php echo lp_e($lp_instagram_exibicao); ?></a>
+          <?php } ?>
+          </div></li>
           <?php } ?>
           <li><span class="lp-icone">◷</span><div><small>Agendamentos</small>Online, 24 horas por dia</div></li>
         </ul>
@@ -501,8 +588,13 @@ function lp_iniciais($nome)
   <section class="lp-cta">
     <div class="lp-wrap">
       <h2><?php echo $lp_seg === 'salao' ? 'Seu próximo look começa aqui' : 'Seu próximo corte começa aqui'; ?></h2>
-      <p>Reserve em menos de um minuto e garanta o melhor horário do dia.</p>
-      <a class="lp-btn lp-btn-principal" href="agendamentos">Agendar agora</a>
+      <p><?php echo $lp_demo ? 'Crie a conta do seu estabelecimento e coloque a agenda no automático. O plano gratuito começa sem cartão.' : 'Reserve em menos de um minuto e garanta o melhor horário do dia.'; ?></p>
+      <div class="lp-cta-acoes">
+        <a class="lp-btn lp-btn-principal" href="agendamentos">Agendar agora</a>
+        <?php if ($lp_demo) { ?>
+        <a class="lp-btn lp-btn-secundario" href="assinar.php">Criar minha conta</a>
+        <?php } ?>
+      </div>
     </div>
   </section>
 
@@ -511,12 +603,16 @@ function lp_iniciais($nome)
       <span>&copy; <?php echo date('Y'); ?> <?php echo lp_e($lp_nome); ?>. Todos os direitos reservados.</span>
       <span><a href="index.php?site=1">Entrar no site</a> · <a href="sistema" target="_blank" rel="noopener">Área do estabelecimento</a></span>
     </div>
-    <?php if (bb_site_demo()) { ?>
+    <?php if ($lp_demo) { ?>
     <div class="lp-wrap" style="margin-top:14px">
       <span>Demonstração do sistema Barbearia PRO — feito para barbearias, salões de beleza e qualquer estabelecimento que trabalhe com beleza. <a href="assinar.php">Criar a conta do meu estabelecimento</a></span>
     </div>
     <?php } ?>
   </footer>
 
+  <?php require_once __DIR__ . '/sistema/lead-captura.php'; ?>
+  <?php if (bb_lead_render_gate('landing')) { ?>
+  <script src="js/lead-captura.js" defer></script>
+  <?php } ?>
 </body>
 </html>

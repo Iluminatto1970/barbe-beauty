@@ -6,6 +6,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 require_once(__DIR__ . '/../sistema/conexao.php');
+require_once(__DIR__ . '/../sistema/leads.php');
 
 // Painel SaaS, checkout e webhook SEMPRE falam com o banco de CONTROLE.
 // No host de um estabelecimento o conexao.php troca $pdo pelo banco do
@@ -99,6 +100,7 @@ function sa_topo($titulo)
         $atual = basename($_SERVER['SCRIPT_NAME']);
         $menu = array(
             'index.php'         => 'Dashboard',
+            'leads.php'         => 'Leads',
             'tenants.php'       => 'Estabelecimentos',
             'planos.php'        => 'Planos',
             'assinaturas.php'   => 'Assinaturas',
@@ -180,6 +182,9 @@ function sa_garantir_tabelas($pdo)
         criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY idx_tenant (tenant_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+    // Oportunidades comerciais capturadas na landing do SaaS.
+    bb_leads_garantir_tabela($pdo);
 
     // Planos padrao (idempotente): gratuito com cota e PRO mensal
     static $planos_ok = false;

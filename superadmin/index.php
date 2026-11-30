@@ -8,6 +8,8 @@ $ativos     = (int) $pdo->query("SELECT COUNT(*) FROM tenants WHERE status = 'at
 $trial      = (int) $pdo->query("SELECT COUNT(*) FROM tenants WHERE status = 'trial'")->fetchColumn();
 $suspensos  = (int) $pdo->query("SELECT COUNT(*) FROM tenants WHERE status = 'suspenso'")->fetchColumn();
 $planosQtd  = (int) $pdo->query("SELECT COUNT(*) FROM saas_planos WHERE ativo = 'Sim'")->fetchColumn();
+$leadsTotal = (int) $pdo->query("SELECT COUNT(*) FROM saas_leads")->fetchColumn();
+$leadsSemana = (int) $pdo->query("SELECT COUNT(*) FROM saas_leads WHERE criado_em >= DATE_SUB(NOW(), INTERVAL 7 DAY)")->fetchColumn();
 
 $mrr = (float) $pdo->query("SELECT COALESCE(SUM(p.valor),0) FROM tenants t JOIN saas_planos p ON p.id = t.plano_id WHERE t.status = 'ativo'")->fetchColumn();
 $recebido = (float) $pdo->query("SELECT COALESCE(SUM(valor),0) FROM saas_pagamentos WHERE status = 'pago' AND DATE_FORMAT(pago_em, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')")->fetchColumn();
@@ -43,6 +45,14 @@ sa_topo('Dashboard');
         <div class="card">
             <div class="rotulo">Suspensos</div>
             <div class="valor"><?php echo $suspensos; ?></div>
+        </div>
+        <div class="card">
+            <div class="rotulo">Leads capturados</div>
+            <div class="valor"><?php echo $leadsTotal; ?></div>
+        </div>
+        <div class="card">
+            <div class="rotulo">Leads nos últimos 7 dias</div>
+            <div class="valor"><?php echo $leadsSemana; ?></div>
         </div>
         <div class="card">
             <div class="rotulo">MRR</div>
