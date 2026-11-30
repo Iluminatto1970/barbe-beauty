@@ -8,8 +8,8 @@ import {
   ComissaoInvalidaError,
   type Servico,
   type TipoComissao,
-} from './commission.js';
-import type { Conta } from './finance.js';
+} from './commission';
+import type { Conta } from './finance';
 
 export interface ServicoComRetorno extends Servico {
   diasRetorno: number;

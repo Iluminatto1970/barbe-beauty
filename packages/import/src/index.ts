@@ -1,11 +1,11 @@
-import { parseDump } from './parse-dump.js';
-import { mapearImportacao } from './map.js';
-import type { Importacao } from './map.js';
+import { parseDump } from './parse-dump';
+import { mapearImportacao } from './map';
+import type { Importacao } from './map';
 
-export { parseDump, splitValues, desescapar, DumpInvalidoError } from './parse-dump.js';
-export type { TabelaDump } from './parse-dump.js';
-export { mapearImportacao } from './map.js';
-export type { Importacao } from './map.js';
+export { parseDump, splitValues, desescapar, DumpInvalidoError } from './parse-dump';
+export type { TabelaDump } from './parse-dump';
+export { mapearImportacao } from './map';
+export type { Importacao } from './map';
 
 /**
  * Atalho de uma linha: parseia o dump e já mapeia para o tenant.

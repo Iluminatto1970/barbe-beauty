@@ -14,7 +14,7 @@
  *  - `config` é única por tenant (a linha do dump vira a config do tenant).
  */
 import { normalizarDia } from '@barbearia/domain';
-import type { TabelaDump } from './parse-dump.js';
+import type { TabelaDump } from './parse-dump';
 
 export interface Importacao {
   tenantId: string;

@@ -5,7 +5,7 @@
  * é rejeitado para impedir comissão duplicada. O tipo `Serviço` gera a
  * comissão do funcionário somente na baixa, nunca no lançamento pendente.
  */
-import { arredondar2, calcularComissao, type Servico, type TipoComissao } from './commission.js';
+import { arredondar2, calcularComissao, type Servico, type TipoComissao } from './commission';
 
 export type TipoConta = 'Conta' | 'Serviço' | 'Comissão';
 
