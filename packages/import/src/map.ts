@@ -24,6 +24,9 @@ export interface Importacao {
 
 const SENTINELA_DATA_ZERO = '0000-00-00';
 
+/** Cargos que só existem no segmento salão; o import legado é da barbearia. */
+const CARGOS_SALAO = new Set(['Cabeleireira', 'Manicure', 'Esteticista']);
+
 /** Campos de data conhecidos que podem carregar o sentinela '0000-00-00'. */
 const CAMPOS_DATA: Record<string, string[]> = {
   clientes: ['data_nasc', 'data_cad', 'data_retorno'],
@@ -58,12 +61,20 @@ export function mapearImportacao(tenantId: string, tabelas: TabelaDump[]): Impor
   const resultado: Importacao = { tenantId, tabelas: {} };
 
   for (const tabela of tabelas) {
-    resultado.tabelas[tabela.nome] = tabela.linhas.map((valores) => {
-      const obj = linhaParaObjeto(tabela, valores);
-      aplicarRemaps(tabela, obj);
-      obj.tenant_id = tenantId;
-      return obj;
-    });
+    resultado.tabelas[tabela.nome] = tabela.linhas
+      .map((valores) => {
+        const obj = linhaParaObjeto(tabela, valores);
+        aplicarRemaps(tabela, obj);
+        obj.tenant_id = tenantId;
+        return obj;
+      })
+      .filter((obj) => {
+        // O dump contém seeds do segmento salão no mesmo arquivo. O import
+        // legado da barbearia ignora esses usuários e seus cargos.
+        if (tabela.nome === 'usuarios' && obj.segmento === 'salao') return false;
+        if (tabela.nome === 'cargos' && CARGOS_SALAO.has(String(obj.nome))) return false;
+        return true;
+      });
   }
 
   return resultado;

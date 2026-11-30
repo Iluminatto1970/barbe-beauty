@@ -42,9 +42,9 @@ const DDL = [
     logo text, icone text, logo_rel text, tipo_rel text, instagram text, tipo_comissao text,
     texto_rodape text, img_banner_index text, texto_sobre text, imagem_sobre text, icone_site text,
     mapa text, texto_fidelidade text, quantidade_cartoes integer, texto_agendamento text, msg_agendamento text,
-    tagline text, horario text)`,
+    tagline text, horario text, segmento text)`,
   `CREATE TABLE IF NOT EXISTS textos_index (
-    id text, tenant_id text NOT NULL, titulo text, descricao text, PRIMARY KEY (tenant_id, id))`,
+    id text, tenant_id text NOT NULL, titulo text, descricao text, segmento text, PRIMARY KEY (tenant_id, id))`,
   `CREATE TABLE IF NOT EXISTS servicos (
     id text, tenant_id text NOT NULL, nome text, categoria integer,
     valor numeric(8,2), foto text, dias_retorno integer, ativo text, comissao numeric(8,2),
@@ -57,7 +57,7 @@ const DDL = [
     id text, tenant_id text NOT NULL, nome text, email text, cpf text,
     senha text, senha_crip text, nivel text, data text, ativo text, telefone text,
     endereco text, foto text, atendimento text, tipo_chave text, chave_pix text,
-    PRIMARY KEY (tenant_id, id))`,
+    segmento text, PRIMARY KEY (tenant_id, id))`,
   `CREATE TABLE IF NOT EXISTS dias (
     id text, tenant_id text NOT NULL, dia text, funcionario text, PRIMARY KEY (tenant_id, id))`,
   `CREATE TABLE IF NOT EXISTS horarios (
