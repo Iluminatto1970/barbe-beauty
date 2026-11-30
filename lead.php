@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-if (!bb_instalacao_principal()) {
+if (!bb_demo_disponivel()) {
     bb_lead_api_responder(404, array('ok' => false, 'erro' => 'Não encontrado.'), $json);
 }
 

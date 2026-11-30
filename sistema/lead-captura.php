@@ -14,9 +14,10 @@ if (!function_exists('bb_lead_captura_ativa')) {
         if (PHP_SAPI === 'cli') {
             return false;
         }
-        // Somente a vitrine do SaaS. O site de um estabelecimento nao
-        // transforma o cliente dele em lead da plataforma.
-        if (!bb_instalacao_principal()) {
+        // Vitrine do SaaS: instalacao principal ou estabelecimento marcado
+        // como demo. O site de um cliente real nao transforma o visitante
+        // dele em lead da plataforma.
+        if (!bb_demo_disponivel()) {
             return false;
         }
         if (!empty($_SESSION['bb_lead_ok']) || !empty($_COOKIE['bb_lead_ok'])) {
