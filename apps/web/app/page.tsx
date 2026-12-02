@@ -27,49 +27,106 @@ function linkWhatsApp(whatsapp: string, mensagem: string): string {
   return `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
 }
 
-/** Fotos do ensaio cinematográfico (public/images/cinema), distribuídas pelo catálogo. */
+/** Fotos neutras do ensaio (public/images/cinema) para os cards do catálogo. */
 const FOTOS_SERVICO = [
-  '/images/cinema/corte.jpg',
-  '/images/cinema/salao-corte.jpg',
-  '/images/cinema/barba.jpg',
-  '/images/cinema/salao-cor.jpg',
   '/images/cinema/detalhe.jpg',
+  '/images/cinema/ambiente.jpg',
+  '/images/cinema/salao-ambiente.jpg',
 ];
 
 const FOTOS_PRODUTO = [
   '/images/cinema/produto-pomada.jpg',
   '/images/cinema/produto-oleo.jpg',
   '/images/cinema/detalhe.jpg',
-  '/images/cinema/ambiente.jpg',
 ];
 
-const GALERIA = [
-  {
-    src: '/images/cinema/corte.jpg',
-    titulo: 'Precisão',
-    texto: 'Tesoura, navalha e paciência. Cada corte é desenhado no detalhe.',
-  },
-  {
-    src: '/images/cinema/salao-cor.jpg',
-    titulo: 'Coloração',
-    texto: 'Mechas, luzes e cor sob medida, com diagnóstico antes de encostar no cabelo.',
-  },
-  {
-    src: '/images/cinema/barba.jpg',
-    titulo: 'Ritual',
-    texto: 'Toalha quente, navalha afiada e o tempo certo de cada gesto.',
-  },
-  {
-    src: '/images/cinema/salao-ambiente.jpg',
-    titulo: 'Ambiente',
-    texto: 'Espelho, luz baixa e boa conversa: barbearia e salão no mesmo endereço.',
-  },
-];
+interface FotoArea {
+  src: string;
+  titulo: string;
+  texto: string;
+}
 
-const RITUAL = [
-  'Atendimento com hora marcada — sem fila, sem espera.',
-  'Consultoria de visagismo para escolher o corte que combina com você.',
-  'Finalização com produto premium, do acabamento na navalha à escova modelada.',
+interface Area {
+  id: string;
+  kicker: string;
+  titulo: string;
+  texto: string;
+  itens: string[];
+  capa: string;
+  capaAlt: string;
+  cta: string;
+  fotos: FotoArea[];
+}
+
+/**
+ * A barbearia e o salão têm áreas próprias, com texto e imagens separados —
+ * nada de misturar a cadeira do corte masculino com a do salão.
+ */
+const AREAS: Area[] = [
+  {
+    id: 'barbearia',
+    kicker: 'Barbearia',
+    titulo: 'Tesoura, navalha e tradição.',
+    texto:
+      'A cadeira de couro, o cheiro de loção e o barbeiro que já sabe o seu corte. Atendimento masculino do começo ao acabamento.',
+    itens: [
+      'Corte, degradê e acabamento na navalha.',
+      'Barba com toalha quente, navalha e óleo calmante.',
+      'Pomadas e fixadores para levar para casa.',
+    ],
+    capa: '/images/cinema/barbeiro.jpg',
+    capaAlt: 'Barbeiro da equipe na cadeira da barbearia',
+    cta: 'Agendar na barbearia',
+    fotos: [
+      {
+        src: '/images/cinema/corte.jpg',
+        titulo: 'Corte',
+        texto: 'Tesoura, máquina e paciência: cada corte é desenhado no detalhe.',
+      },
+      {
+        src: '/images/cinema/barba.jpg',
+        titulo: 'Barba',
+        texto: 'Toalha quente, navalha afiada e o tempo certo de cada gesto.',
+      },
+      {
+        src: '/images/cinema/ambiente.jpg',
+        titulo: 'A cadeira',
+        texto: 'Couro, madeira e luz baixa: um refúgio no meio da cidade.',
+      },
+    ],
+  },
+  {
+    id: 'salao',
+    kicker: 'Salão',
+    titulo: 'Cor, movimento e cuidado.',
+    texto:
+      'Diagnóstico antes de encostar no cabelo, coloração sob medida e finalização com escova. Para sair com o cabelo do jeito que você imaginou.',
+    itens: [
+      'Corte feminino e repicado com visagismo.',
+      'Coloração, mechas e iluminado sob medida.',
+      'Escova, hidratação e finalização para o dia a dia.',
+    ],
+    capa: '/images/cinema/salao-profissional.jpg',
+    capaAlt: 'Profissional do salão com a tesoura na mão',
+    cta: 'Agendar no salão',
+    fotos: [
+      {
+        src: '/images/cinema/salao-corte.jpg',
+        titulo: 'Corte',
+        texto: 'Tesoura e visagismo para valorizar o formato do seu rosto.',
+      },
+      {
+        src: '/images/cinema/salao-cor.jpg',
+        titulo: 'Coloração',
+        texto: 'Mechas, luzes e cor sob medida, com diagnóstico antes de começar.',
+      },
+      {
+        src: '/images/cinema/salao-escova.jpg',
+        titulo: 'Escova',
+        texto: 'Secador, escova e produto certo para o cabelo sair com movimento.',
+      },
+    ],
+  },
 ];
 
 export default async function HomePage({ searchParams }: Props) {
@@ -157,7 +214,7 @@ export default async function HomePage({ searchParams }: Props) {
           </dl>
         </div>
 
-        <a className="lp-scroll" href="#servicos" aria-label="Explorar a barbearia">
+        <a className="lp-scroll" href="#barbearia" aria-label="Explorar a barbearia e o salão">
           <span />
         </a>
       </div>
@@ -167,7 +224,7 @@ export default async function HomePage({ searchParams }: Props) {
         <div className="lp-marquee-trilha">
           {[0, 1].map((volta) => (
             <div className="lp-marquee-bloco" key={volta}>
-              {['Corte', 'Barba', 'Coloração', 'Escova', 'Mechas', 'Visagismo', 'Navalha', 'Salão'].map(
+              {['Corte', 'Barba', 'Navalha', 'Visagismo', 'Coloração', 'Mechas', 'Escova', 'Salão'].map(
                 (palavra) => (
                   <span key={palavra}>
                     {palavra}
@@ -180,52 +237,62 @@ export default async function HomePage({ searchParams }: Props) {
         </div>
       </div>
 
-      {/* ============ EXPERIÊNCIA ============ */}
-      <section className="lp-secao lp-exp" aria-labelledby="exp-titulo">
-        <div className="lp-exp-midia" data-reveal>
-          <figure className="lp-exp-retrato">
-            <img
-              src="/images/cinema/barbeiro.jpg"
-              alt={`Profissional de barbearia da equipe ${tenant.nome}`}
-              loading="lazy"
-            />
-            <figcaption>Barbearia</figcaption>
-          </figure>
-          <figure className="lp-exp-retrato">
-            <img
-              src="/images/cinema/salao-profissional.jpg"
-              alt={`Profissional de salão da equipe ${tenant.nome}`}
-              loading="lazy"
-            />
-            <figcaption>Salão</figcaption>
-          </figure>
-        </div>
+      {/* ============ ÁREAS: BARBEARIA E SALÃO ============ */}
+      {AREAS.map((area, indiceArea) => (
+        <section
+          key={area.id}
+          id={area.id}
+          className={`lp-secao lp-area${indiceArea % 2 === 1 ? ' lp-area--invertida' : ''}`}
+          aria-labelledby={`${area.id}-titulo`}
+        >
+          <div className="lp-area-topo">
+            <div className="lp-area-texto">
+              <p className="lp-kicker" data-reveal>
+                {area.kicker}
+              </p>
+              <h2 id={`${area.id}-titulo`} data-reveal style={{ transitionDelay: '70ms' }}>
+                {area.titulo}
+              </h2>
+              <p data-reveal style={{ transitionDelay: '130ms' }}>
+                {area.texto}
+              </p>
+              <ul className="lp-lista">
+                {area.itens.map((item, indice) => (
+                  <li key={item} data-reveal style={{ transitionDelay: `${180 + indice * 70}ms` }}>
+                    <span aria-hidden="true">{String(indice + 1).padStart(2, '0')}</span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <div
+                className="landing-acoes lp-area-acoes"
+                data-reveal
+                style={{ transitionDelay: '380ms' }}
+              >
+                <Link className="botao-contorno" href={agendar}>
+                  {area.cta}
+                </Link>
+              </div>
+            </div>
 
-        <div className="lp-exp-texto">
-          <p className="lp-kicker" data-reveal>
-            A experiência
-          </p>
-          <h2 id="exp-titulo" data-reveal style={{ transitionDelay: '80ms' }}>
-            Mais que um corte.
-            <br />
-            Um ritual.
-          </h2>
-          <p data-reveal style={{ transitionDelay: '160ms' }}>
-            {tenant.descricao}
-          </p>
-          <p data-reveal style={{ transitionDelay: '200ms' }}>
-            Do corte e da barba à coloração e à escova: a cadeira é a mesma, o cuidado também.
-          </p>
-          <ul className="lp-lista">
-            {RITUAL.map((item, indice) => (
-              <li key={item} data-reveal style={{ transitionDelay: `${220 + indice * 80}ms` }}>
-                <span aria-hidden="true">01</span>
-                {item}
-              </li>
+            <figure className="lp-area-capa" data-reveal style={{ transitionDelay: '120ms' }}>
+              <img src={area.capa} alt={area.capaAlt} loading="lazy" />
+            </figure>
+          </div>
+
+          <div className="lp-area-fotos">
+            {area.fotos.map((foto, indice) => (
+              <figure key={foto.src} data-reveal style={{ transitionDelay: `${indice * 90}ms` }}>
+                <img src={foto.src} alt={foto.titulo} loading="lazy" />
+                <figcaption>
+                  <strong>{foto.titulo}</strong>
+                  <span>{foto.texto}</span>
+                </figcaption>
+              </figure>
             ))}
-          </ul>
-        </div>
-      </section>
+          </div>
+        </section>
+      ))}
 
       {/* ============ SERVIÇOS ============ */}
       <section className="lp-secao" id="servicos" aria-labelledby="servicos-titulo">
@@ -233,8 +300,8 @@ export default async function HomePage({ searchParams }: Props) {
           <p className="lp-kicker">O menu</p>
           <h2 id="servicos-titulo">Nossos Serviços</h2>
           <p className="lp-sub">
-            Do corte e da barba à coloração e à escova: tempo dedicado, produto premium e
-            acabamento à altura.
+            Tempo dedicado, produto premium e acabamento à altura — na cadeira da barbearia ou no
+            salão.
           </p>
         </div>
 
@@ -261,31 +328,6 @@ export default async function HomePage({ searchParams }: Props) {
                 </Link>
               </div>
             </article>
-          ))}
-        </div>
-      </section>
-
-      {/* ============ GALERIA ============ */}
-      <section className="lp-secao" id="galeria" aria-labelledby="galeria-titulo">
-        <div className="lp-cabecalho" data-reveal>
-          <p className="lp-kicker">Dentro da casa</p>
-          <h2 id="galeria-titulo">O lugar e o gesto</h2>
-        </div>
-
-        <div className="lp-galeria">
-          {GALERIA.map((foto, indice) => (
-            <figure
-              className={`lp-galeria-item lp-galeria-item--${indice + 1}`}
-              key={foto.src}
-              data-reveal
-              style={{ transitionDelay: `${indice * 110}ms` }}
-            >
-              <img src={foto.src} alt={foto.titulo} loading="lazy" />
-              <figcaption>
-                <strong>{foto.titulo}</strong>
-                <span>{foto.texto}</span>
-              </figcaption>
-            </figure>
           ))}
         </div>
       </section>

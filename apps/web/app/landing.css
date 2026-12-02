@@ -401,6 +401,13 @@ body.lp-rolou .lp-nav {
   padding: clamp(72px, 9vw, 122px) clamp(20px, 4vw, 56px);
 }
 
+/* âncoras (#barbearia, #servicos…) não escondem o título atrás da navbar fixa */
+.lp-secao,
+.lp-cta,
+.lp-rodape {
+  scroll-margin-top: clamp(72px, 9vw, 100px);
+}
+
 .lp-kicker {
   color: var(--lp-ouro);
   font-size: 0.66rem;
@@ -431,22 +438,40 @@ body.lp-rolou .lp-nav {
   margin-bottom: clamp(36px, 5vw, 60px);
 }
 
-/* ---- experiência ---- */
-.lp-exp {
-  align-items: center;
-  display: grid;
-  gap: clamp(32px, 6vw, 80px);
-  grid-template-columns: 0.85fr 1fr;
+/* ---- áreas: barbearia e salão ---- */
+.lp-area {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-.lp-exp-midia {
+.lp-area-topo {
+  align-items: center;
   display: grid;
-  gap: 14px;
-  grid-template-columns: 1fr 1fr;
+  gap: clamp(28px, 5vw, 72px);
+  grid-template-columns: 1.05fr 0.8fr;
+}
+
+.lp-area--invertida .lp-area-capa {
+  order: -1;
+}
+
+.lp-area-texto > p {
+  color: var(--lp-texto);
+  font-size: 1.02rem;
+  line-height: 1.8;
+  margin: 0 0 22px;
+  max-width: 520px;
+}
+
+.lp-area-acoes {
+  margin-top: 28px;
+}
+
+.lp-area-capa {
+  margin: 0;
   position: relative;
 }
 
-.lp-exp-midia::after {
+.lp-area-capa::after {
   border: 1px solid rgba(212, 175, 55, 0.35);
   content: '';
   inset: 14px -14px -14px 14px;
@@ -454,40 +479,14 @@ body.lp-rolou .lp-nav {
   position: absolute;
 }
 
-.lp-exp-retrato {
-  margin: 0;
-  overflow: hidden;
-  position: relative;
-  z-index: 1;
-}
-
-.lp-exp-retrato img {
-  aspect-ratio: 3 / 4;
+.lp-area-capa img {
+  aspect-ratio: 4 / 5;
   display: block;
   filter: grayscale(0.2) contrast(1.04);
   object-fit: cover;
+  position: relative;
   width: 100%;
-}
-
-.lp-exp-retrato figcaption {
-  background: linear-gradient(0deg, rgba(4, 4, 4, 0.92), rgba(4, 4, 4, 0.1) 70%, transparent);
-  bottom: 0;
-  color: var(--lp-ouro-claro);
-  font-size: 0.6rem;
-  left: 0;
-  letter-spacing: 0.22em;
-  padding: 44px 14px 14px;
-  position: absolute;
-  right: 0;
-  text-transform: uppercase;
-}
-
-.lp-exp-texto > p {
-  color: var(--lp-texto);
-  font-size: 1.02rem;
-  line-height: 1.8;
-  margin: 0 0 22px;
-  max-width: 520px;
+  z-index: 1;
 }
 
 .lp-lista {
@@ -631,72 +630,60 @@ body.lp-rolou .lp-nav {
   transform: scaleX(1);
 }
 
-/* ---- galeria ---- */
-.lp-galeria {
+/* ---- faixa de fotos de cada área ---- */
+.lp-area-fotos {
   display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(12, 1fr);
+  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: clamp(28px, 4vw, 48px);
 }
 
-.lp-galeria-item {
+.lp-area-fotos figure {
+  aspect-ratio: 4 / 3;
   margin: 0;
   overflow: hidden;
   position: relative;
 }
 
-.lp-galeria-item--1,
-.lp-galeria-item--3 {
-  aspect-ratio: 16 / 10;
-  grid-column: span 7;
-}
-
-.lp-galeria-item--2,
-.lp-galeria-item--4 {
-  aspect-ratio: 16 / 10;
-  grid-column: span 5;
-}
-
-.lp-galeria-item img {
+.lp-area-fotos img {
   display: block;
-  filter: grayscale(0.55) brightness(0.78);
+  filter: grayscale(0.5) brightness(0.8);
   height: 100%;
   object-fit: cover;
   transition:
     filter 1s ease,
-    transform 1.4s var(--lp-ease);
+    transform 1.2s var(--lp-ease);
   width: 100%;
 }
 
-.lp-galeria-item:hover img {
+.lp-area-fotos figure:hover img {
   filter: grayscale(0) brightness(0.95);
-  transform: scale(1.05);
+  transform: scale(1.06);
 }
 
-.lp-galeria-item figcaption {
-  background: linear-gradient(0deg, rgba(4, 4, 4, 0.92), rgba(4, 4, 4, 0.15) 70%, transparent);
+.lp-area-fotos figcaption {
+  background: linear-gradient(0deg, rgba(4, 4, 4, 0.94), rgba(4, 4, 4, 0.15) 72%, transparent);
   bottom: 0;
   left: 0;
-  padding: 52px 26px 22px;
+  padding: 48px 20px 18px;
   position: absolute;
   right: 0;
 }
 
-.lp-galeria-item figcaption strong {
+.lp-area-fotos figcaption strong {
   color: var(--lp-ouro-claro);
   display: block;
   font-family: var(--bp-font-serif);
-  font-size: 1.2rem;
+  font-size: 1.05rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
   margin-bottom: 4px;
 }
 
-.lp-galeria-item figcaption span {
-  color: rgba(255, 255, 255, 0.62);
+.lp-area-fotos figcaption span {
+  color: rgba(255, 255, 255, 0.6);
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   line-height: 1.55;
-  max-width: 44ch;
 }
 
 /* ---- CTA final ---- */
@@ -841,20 +828,20 @@ body.lp-rolou .lp-nav {
 
 /* ============ RESPONSIVO ============ */
 @media (max-width: 1024px) {
-  .lp-exp {
+  .lp-area-topo {
     grid-template-columns: 1fr;
   }
 
-  .lp-exp-midia {
-    max-width: 460px;
+  .lp-area--invertida .lp-area-capa {
+    order: 0;
   }
 
-  .lp-galeria-item--1,
-  .lp-galeria-item--2,
-  .lp-galeria-item--3,
-  .lp-galeria-item--4 {
-    aspect-ratio: 16 / 11;
-    grid-column: span 6;
+  .lp-area-capa {
+    max-width: 420px;
+  }
+
+  .lp-area-fotos {
+    grid-template-columns: 1fr 1fr;
   }
 
   .lp-rodape-topo {
@@ -911,15 +898,11 @@ body.lp-rolou .lp-nav {
     display: none;
   }
 
-  .lp-galeria-item--1,
-  .lp-galeria-item--2,
-  .lp-galeria-item--3,
-  .lp-galeria-item--4 {
-    aspect-ratio: 4 / 3;
-    grid-column: span 12;
+  .lp-area-fotos {
+    grid-template-columns: 1fr;
   }
 
-  .lp-galeria-item figcaption span {
+  .lp-area-fotos figcaption span {
     font-size: 0.8rem;
   }
 
@@ -935,7 +918,7 @@ body.lp-rolou .lp-nav {
     font-size: 1.5rem;
   }
 
-  .lp-exp-midia::after {
+  .lp-area-capa::after {
     display: none;
   }
 }
