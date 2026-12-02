@@ -13,6 +13,7 @@ import { redirect } from 'next/navigation';
 import { clerkAtivo } from '../../lib/clerk';
 import { listarResumoAdmin } from '../../lib/repo';
 import { OPCOES_SEGMENTO } from '../../lib/segmento';
+import { ehSaasAdmin } from '../../lib/saas-admin';
 import { salvarSegmento } from './segmento-action';
 
 export const dynamic = 'force-dynamic';
@@ -23,19 +24,19 @@ export const metadata: Metadata = {
 };
 
 /**
- * Guard do superadmin: com o Clerk ativo, exige sessão com a role `saas_admin`
- * (claim custom ou role de org). Sem as chaves (dev), a página abre como antes.
+ * Guard do superadmin: com o Clerk ativo, exige sessão com o papel
+ * `saas_admin`. Sem as chaves (dev), a página abre como antes.
+ *
+ * O token de sessão padrão não carrega `publicMetadata`, então além dos claims
+ * consultamos o usuário no Backend API — é o que faz o painel funcionar com as
+ * chaves do `.env.local` sem depender de um template de token customizado.
  */
 async function exigirSaasAdmin() {
   if (!clerkAtivo) return;
-  const { userId, sessionClaims } = await auth();
-  const claims = sessionClaims as {
-    orgRole?: string;
-    metadata?: { role?: string };
-  } | null;
-  const role = claims?.metadata?.role ?? claims?.orgRole;
+
+  const { userId } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/admin');
-  if (role !== 'saas_admin') redirect('/');
+  if (!(await ehSaasAdmin())) redirect('/');
 }
 
 export default async function AdminPage() {
