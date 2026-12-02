@@ -440,6 +440,9 @@ body.lp-rolou .lp-nav {
 }
 
 .lp-exp-midia {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1fr;
   position: relative;
 }
 
@@ -451,37 +454,31 @@ body.lp-rolou .lp-nav {
   position: absolute;
 }
 
-.lp-exp-midia img {
+.lp-exp-retrato {
+  margin: 0;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+.lp-exp-retrato img {
   aspect-ratio: 3 / 4;
   display: block;
   filter: grayscale(0.2) contrast(1.04);
   object-fit: cover;
-  position: relative;
   width: 100%;
-  z-index: 1;
 }
 
-.lp-exp-selo {
-  background: rgba(7, 7, 7, 0.82);
-  border: 1px solid rgba(212, 175, 55, 0.3);
-  bottom: 24px;
-  left: 24px;
-  padding: 12px 18px;
-  position: absolute;
-  z-index: 2;
-}
-
-.lp-exp-selo span {
-  color: #fff;
-  display: block;
-  font-family: var(--bp-font-serif);
-  font-size: 1.05rem;
-}
-
-.lp-exp-selo small {
-  color: var(--lp-ouro);
+.lp-exp-retrato figcaption {
+  background: linear-gradient(0deg, rgba(4, 4, 4, 0.92), rgba(4, 4, 4, 0.1) 70%, transparent);
+  bottom: 0;
+  color: var(--lp-ouro-claro);
   font-size: 0.6rem;
-  letter-spacing: 0.2em;
+  left: 0;
+  letter-spacing: 0.22em;
+  padding: 44px 14px 14px;
+  position: absolute;
+  right: 0;
   text-transform: uppercase;
 }
 
@@ -647,19 +644,16 @@ body.lp-rolou .lp-nav {
   position: relative;
 }
 
-.lp-galeria-item--1 {
+.lp-galeria-item--1,
+.lp-galeria-item--3 {
   aspect-ratio: 16 / 10;
   grid-column: span 7;
 }
 
-.lp-galeria-item--2 {
+.lp-galeria-item--2,
+.lp-galeria-item--4 {
   aspect-ratio: 16 / 10;
   grid-column: span 5;
-}
-
-.lp-galeria-item--3 {
-  aspect-ratio: 21 / 8;
-  grid-column: span 12;
 }
 
 .lp-galeria-item img {
@@ -856,7 +850,9 @@ body.lp-rolou .lp-nav {
   }
 
   .lp-galeria-item--1,
-  .lp-galeria-item--2 {
+  .lp-galeria-item--2,
+  .lp-galeria-item--3,
+  .lp-galeria-item--4 {
     aspect-ratio: 16 / 11;
     grid-column: span 6;
   }
@@ -917,7 +913,8 @@ body.lp-rolou .lp-nav {
 
   .lp-galeria-item--1,
   .lp-galeria-item--2,
-  .lp-galeria-item--3 {
+  .lp-galeria-item--3,
+  .lp-galeria-item--4 {
     aspect-ratio: 4 / 3;
     grid-column: span 12;
   }

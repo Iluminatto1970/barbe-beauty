@@ -30,9 +30,10 @@ function linkWhatsApp(whatsapp: string, mensagem: string): string {
 /** Fotos do ensaio cinematográfico (public/images/cinema), distribuídas pelo catálogo. */
 const FOTOS_SERVICO = [
   '/images/cinema/corte.jpg',
+  '/images/cinema/salao-corte.jpg',
   '/images/cinema/barba.jpg',
+  '/images/cinema/salao-cor.jpg',
   '/images/cinema/detalhe.jpg',
-  '/images/cinema/ambiente.jpg',
 ];
 
 const FOTOS_PRODUTO = [
@@ -49,21 +50,26 @@ const GALERIA = [
     texto: 'Tesoura, navalha e paciência. Cada corte é desenhado no detalhe.',
   },
   {
+    src: '/images/cinema/salao-cor.jpg',
+    titulo: 'Coloração',
+    texto: 'Mechas, luzes e cor sob medida, com diagnóstico antes de encostar no cabelo.',
+  },
+  {
     src: '/images/cinema/barba.jpg',
     titulo: 'Ritual',
     texto: 'Toalha quente, navalha afiada e o tempo certo de cada gesto.',
   },
   {
-    src: '/images/cinema/ambiente.jpg',
+    src: '/images/cinema/salao-ambiente.jpg',
     titulo: 'Ambiente',
-    texto: 'Luz baixa, couro, madeira e boa conversa. Um refúgio no meio da cidade.',
+    texto: 'Espelho, luz baixa e boa conversa: barbearia e salão no mesmo endereço.',
   },
 ];
 
 const RITUAL = [
   'Atendimento com hora marcada — sem fila, sem espera.',
   'Consultoria de visagismo para escolher o corte que combina com você.',
-  'Acabamento na navalha, toalha quente e finalização com produto premium.',
+  'Finalização com produto premium, do acabamento na navalha à escova modelada.',
 ];
 
 export default async function HomePage({ searchParams }: Props) {
@@ -161,7 +167,7 @@ export default async function HomePage({ searchParams }: Props) {
         <div className="lp-marquee-trilha">
           {[0, 1].map((volta) => (
             <div className="lp-marquee-bloco" key={volta}>
-              {['Corte', 'Navalha', 'Barba', 'Toalha quente', 'Visagismo', 'Ritual', 'Tradição'].map(
+              {['Corte', 'Barba', 'Coloração', 'Escova', 'Mechas', 'Visagismo', 'Navalha', 'Salão'].map(
                 (palavra) => (
                   <span key={palavra}>
                     {palavra}
@@ -177,15 +183,22 @@ export default async function HomePage({ searchParams }: Props) {
       {/* ============ EXPERIÊNCIA ============ */}
       <section className="lp-secao lp-exp" aria-labelledby="exp-titulo">
         <div className="lp-exp-midia" data-reveal>
-          <img
-            src="/images/cinema/barbeiro.jpg"
-            alt={`Profissional da equipe ${tenant.nome}`}
-            loading="lazy"
-          />
-          <div className="lp-exp-selo">
-            <span>{tenant.funcionarios[0]?.nome ?? tenant.nome}</span>
-            <small>à frente da cadeira</small>
-          </div>
+          <figure className="lp-exp-retrato">
+            <img
+              src="/images/cinema/barbeiro.jpg"
+              alt={`Profissional de barbearia da equipe ${tenant.nome}`}
+              loading="lazy"
+            />
+            <figcaption>Barbearia</figcaption>
+          </figure>
+          <figure className="lp-exp-retrato">
+            <img
+              src="/images/cinema/salao-profissional.jpg"
+              alt={`Profissional de salão da equipe ${tenant.nome}`}
+              loading="lazy"
+            />
+            <figcaption>Salão</figcaption>
+          </figure>
         </div>
 
         <div className="lp-exp-texto">
@@ -199,6 +212,9 @@ export default async function HomePage({ searchParams }: Props) {
           </h2>
           <p data-reveal style={{ transitionDelay: '160ms' }}>
             {tenant.descricao}
+          </p>
+          <p data-reveal style={{ transitionDelay: '200ms' }}>
+            Do corte e da barba à coloração e à escova: a cadeira é a mesma, o cuidado também.
           </p>
           <ul className="lp-lista">
             {RITUAL.map((item, indice) => (
@@ -217,7 +233,8 @@ export default async function HomePage({ searchParams }: Props) {
           <p className="lp-kicker">O menu</p>
           <h2 id="servicos-titulo">Nossos Serviços</h2>
           <p className="lp-sub">
-            Escolha o seu ritual. Tempo dedicado, produto premium e acabamento à altura.
+            Do corte e da barba à coloração e à escova: tempo dedicado, produto premium e
+            acabamento à altura.
           </p>
         </div>
 
