@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { listarTenantsPublicos } from '../lib/repo';
 import { resolverTenant } from '../lib/resolve-tenant';
 import { LandingEffects } from '../components/landing-effects';
+import type { Segmento } from '../lib/segmento';
 
 interface Props {
   searchParams: Promise<{ tenant?: string }>;
@@ -47,7 +48,7 @@ interface FotoArea {
 }
 
 interface Area {
-  id: string;
+  id: Segmento;
   kicker: string;
   titulo: string;
   texto: string;
@@ -137,6 +138,16 @@ export default async function HomePage({ searchParams }: Props) {
 
   const agendar = `/agendar?tenant=${tenant.slug}`;
 
+  // Cada tenant mostra só as áreas do seu segmento (banco: config.segmento).
+  const segmentos = tenant.segmentos;
+  const areasVisiveis = AREAS.filter((area) => segmentos.includes(area.id));
+  const primeiraArea = areasVisiveis[0]?.id ?? 'servicos';
+  const palavras = [
+    ...(segmentos.includes('barbearia') ? ['Corte', 'Barba', 'Navalha'] : []),
+    ...(segmentos.includes('salao') ? ['Coloração', 'Mechas', 'Escova'] : []),
+    'Visagismo',
+  ];
+
   return (
     <main className="landing">
       <LandingEffects />
@@ -214,7 +225,13 @@ export default async function HomePage({ searchParams }: Props) {
           </dl>
         </div>
 
-        <a className="lp-scroll" href="#barbearia" aria-label="Explorar a barbearia e o salão">
+        <a
+          className="lp-scroll"
+          href={`#${primeiraArea}`}
+          aria-label={
+            areasVisiveis.length > 1 ? 'Explorar a barbearia e o salão' : 'Explorar o estabelecimento'
+          }
+        >
           <span />
         </a>
       </div>
@@ -224,7 +241,7 @@ export default async function HomePage({ searchParams }: Props) {
         <div className="lp-marquee-trilha">
           {[0, 1].map((volta) => (
             <div className="lp-marquee-bloco" key={volta}>
-              {['Corte', 'Barba', 'Navalha', 'Visagismo', 'Coloração', 'Mechas', 'Escova', 'Salão'].map(
+              {palavras.map(
                 (palavra) => (
                   <span key={palavra}>
                     {palavra}
@@ -238,7 +255,7 @@ export default async function HomePage({ searchParams }: Props) {
       </div>
 
       {/* ============ ÁREAS: BARBEARIA E SALÃO ============ */}
-      {AREAS.map((area, indiceArea) => (
+      {areasVisiveis.map((area, indiceArea) => (
         <section
           key={area.id}
           id={area.id}
@@ -300,8 +317,11 @@ export default async function HomePage({ searchParams }: Props) {
           <p className="lp-kicker">O menu</p>
           <h2 id="servicos-titulo">Nossos Serviços</h2>
           <p className="lp-sub">
-            Tempo dedicado, produto premium e acabamento à altura — na cadeira da barbearia ou no
-            salão.
+            {segmentos.length === 1
+              ? segmentos[0] === 'salao'
+                ? 'Coloração, corte e escova com tempo dedicado, produto premium e acabamento à altura.'
+                : 'Corte, barba e acabamento com tempo dedicado, produto premium e acabamento à altura.'
+              : 'Tempo dedicado, produto premium e acabamento à altura — na cadeira da barbearia ou no salão.'}
           </p>
         </div>
 

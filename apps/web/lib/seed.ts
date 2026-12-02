@@ -19,6 +19,7 @@ import { db, isDevMem } from './db';
 
 const TENANT_ELITE = 'barbearia-elite';
 const TENANT_VINTAGE = 'barbearia-vintage';
+const TENANT_LUMIERE = 'studio-lumiere';
 
 /** Lê o dump do legado (raiz do monorepo). Só roda no dev (pg-mem). */
 function lerDumpSql(): string {
@@ -94,6 +95,7 @@ const IDENTIDADE_ELITE = {
     'A Barbearia Elite é referência em cortes masculinos na região central de São Paulo. Agende seu horário online.',
   tipo_comissao: 'R$',
   quantidade_cartoes: 10,
+  segmento: 'barbearia',
 };
 
 const IDENTIDADE_VINTAGE = {
@@ -111,6 +113,25 @@ const IDENTIDADE_VINTAGE = {
     'Barbearia Vintage em Pinheiros: cortes clássicos, barba na navalha e atendimento de respeito.',
   tipo_comissao: 'R$',
   quantidade_cartoes: 10,
+  segmento: 'barbearia',
+};
+
+const IDENTIDADE_LUMIERE = {
+  nome: 'Studio Lumière',
+  email: 'contato@studiolumiere.com.br',
+  telefone_fixo: '(11) 5555-6666',
+  telefone_whatsapp: '5511977776666',
+  endereco: 'Rua Harmonia, 210 - Vila Madalena - São Paulo/SP',
+  instagram: 'studiolumiere',
+  tagline: 'Cabelo com diagnóstico antes da tesoura',
+  horario: 'Ter-Sáb: 9h às 20h',
+  texto_rodape:
+    'Studio Lumière - coloração, corte e escova com diagnóstico personalizado. Agende seu horário!',
+  texto_sobre:
+    'Salão de beleza na Vila Madalena: coloração sob medida, corte com visagismo e escova para o dia a dia.',
+  tipo_comissao: 'R$',
+  quantidade_cartoes: 10,
+  segmento: 'salao',
 };
 
 type EscalaSeed = { diasTrabalho: string[]; horarios: string[] };
@@ -179,6 +200,36 @@ const SERVICOS_VINTAGE = [
   { id: '1', nome: 'Corte Clássico', valor: 40.0, foto: '/images/servico-corte.png', comissao: 10, dias_retorno: 15 },
   { id: '2', nome: 'Barba na Navalha', valor: 35.0, foto: '/images/servico-barba.png', comissao: 10, dias_retorno: 7 },
   { id: '3', nome: 'Corte + Barba', valor: 65.0, foto: '/images/servico-corte-barba.png', comissao: 15, dias_retorno: 15 },
+];
+
+const SERVICOS_LUMIERE = [
+  { id: '1', nome: 'Corte Feminino', valor: 90.0, foto: '/images/cinema/salao-corte.jpg', comissao: 20, dias_retorno: 30 },
+  { id: '2', nome: 'Coloração', valor: 220.0, foto: '/images/cinema/salao-cor.jpg', comissao: 40, dias_retorno: 45 },
+  { id: '3', nome: 'Escova', valor: 80.0, foto: '/images/cinema/salao-escova.jpg', comissao: 15, dias_retorno: 7 },
+];
+
+const PRODUTOS_LUMIERE = [
+  { id: '1', nome: 'Máscara de Hidratação', descricao: 'Hidratação profunda para cabelos quimicamente tratados.', valor: 68.0 },
+  { id: '2', nome: 'Óleo de Argan', descricao: 'Finalizador com brilho e proteção térmica.', valor: 54.0 },
+];
+
+const PROFISSIONAIS_LUMIERE: BarbeiroSeed[] = [
+  {
+    id: 's1',
+    nome: 'Bianca',
+    escala: {
+      diasTrabalho: ['Terça-Feira', 'Quarta-Feira', 'Quinta-Feira', 'Sexta-Feira', 'Sábado'],
+      horarios: ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00', '18:00'],
+    },
+  },
+  {
+    id: 's2',
+    nome: 'Marina',
+    escala: {
+      diasTrabalho: ['Terça-Feira', 'Quarta-Feira', 'Sexta-Feira', 'Sábado'],
+      horarios: ['10:00', '11:00', '15:00', '16:00', '17:00'],
+    },
+  },
 ];
 
 const PRODUTOS_VINTAGE = [
@@ -277,6 +328,7 @@ async function sembrarTenant(
       quantidade_cartoes: identidade.quantidade_cartoes,
       tagline: identidade.tagline,
       horario: identidade.horario,
+      segmento: identidade.segmento,
     },
   ]);
 
@@ -425,6 +477,32 @@ async function executarSeed(): Promise<void> {
       categoria: 1,
     })),
   });
+
+  // ---- Studio Lumière: salão (mostra só a área de salão na landing) ----
+  await sembrarTenant(TENANT_LUMIERE, IDENTIDADE_LUMIERE, PROFISSIONAIS_LUMIERE, {
+    textosIndex: [
+      {
+        id: '1',
+        tenant_id: TENANT_LUMIERE,
+        titulo: 'Seu cabelo, do seu jeito',
+        descricao:
+          'Diagnóstico antes da tesoura, coloração sob medida e escova para sair com o cabelo do jeito que você imaginou.',
+      },
+    ],
+    servicos: SERVICOS_LUMIERE.map((s) => ({ ...s, tenant_id: TENANT_LUMIERE, ativo: 'Sim' })),
+    produtos: PRODUTOS_LUMIERE.map((p) => ({
+      id: p.id,
+      nome: p.nome,
+      descricao: p.descricao,
+      foto: '/images/cinema/detalhe.jpg',
+      tenant_id: TENANT_LUMIERE,
+      valor_compra: p.valor * 0.5,
+      valor_venda: p.valor,
+      estoque: 12,
+      nivel_estoque: 3,
+      categoria: 1,
+    })),
+  });
 }
 
 // ============================================================
@@ -460,6 +538,8 @@ function identidadeDemo(nome: string, slug: string): typeof IDENTIDADE_ELITE {
     texto_sobre: `${nome} - Agende seu horário online.`,
     tipo_comissao: 'R$',
     quantidade_cartoes: 10,
+    // tenant novo não escolheu segmento ainda: a landing mostra as duas áreas
+    segmento: 'ambos',
   };
 }
 

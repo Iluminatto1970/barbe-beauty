@@ -12,6 +12,8 @@ import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { clerkAtivo } from '../../lib/clerk';
 import { listarResumoAdmin } from '../../lib/repo';
+import { OPCOES_SEGMENTO } from '../../lib/segmento';
+import { salvarSegmento } from './segmento-action';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,6 +66,7 @@ export default async function AdminPage() {
           <tr style={{ textAlign: 'left', color: 'var(--bp-texto-fraco)' }}>
             <th style={{ padding: 12 }}>Tenant</th>
             <th style={{ padding: 12 }}>Slug</th>
+            <th style={{ padding: 12 }}>Segmento</th>
             <th style={{ padding: 12 }}>Agendamentos</th>
             <th style={{ padding: 12 }}>Serviços</th>
             <th style={{ padding: 12 }}>Usuários</th>
@@ -78,6 +81,43 @@ export default async function AdminPage() {
                 <a href={`/?tenant=${t.slug}`} style={{ color: 'var(--bp-dourado)' }}>
                   {t.slug}
                 </a>
+              </td>
+              <td style={{ padding: 12 }}>
+                <form action={salvarSegmento} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <input type="hidden" name="slug" value={t.slug} />
+                  <select
+                    name="segmento"
+                    defaultValue={t.segmento}
+                    aria-label={`Segmento de ${t.nome}`}
+                    style={{
+                      background: 'var(--bp-fundo-input)',
+                      border: '1px solid var(--bp-borda)',
+                      color: 'var(--bp-texto)',
+                      padding: '6px 8px',
+                    }}
+                  >
+                    {OPCOES_SEGMENTO.map((opcao) => (
+                      <option key={opcao.valor} value={opcao.valor}>
+                        {opcao.rotulo}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    style={{
+                      background: 'var(--bp-dourado)',
+                      border: 0,
+                      color: 'var(--bp-dourado-escuro)',
+                      cursor: 'pointer',
+                      fontSize: '0.72rem',
+                      letterSpacing: '0.08em',
+                      padding: '7px 12px',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    Salvar
+                  </button>
+                </form>
               </td>
               <td style={{ padding: 12 }}>{t.agendamentos}</td>
               <td style={{ padding: 12 }}>{t.servicos}</td>

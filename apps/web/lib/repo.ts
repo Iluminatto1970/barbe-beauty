@@ -19,6 +19,8 @@
 import { sql } from 'drizzle-orm';
 import { db } from './db';
 import { garantirSeed } from './seed';
+import { areasDoSegmento, normalizarSegmento } from './segmento';
+import type { SegmentoConfig } from './segmento';
 import type { Agendamento } from '@barbearia/domain';
 import type { Funcionario, ProdutoPublico, ServicoPublico, Tenant } from './types';
 
@@ -99,6 +101,7 @@ interface ConfigSiteLinha {
   quantidade_cartoes: number | null;
   tagline: string | null;
   horario: string | null;
+  segmento: string | null;
 }
 
 export async function buscarSiteData(tenantId: string): Promise<Tenant | undefined> {
@@ -109,7 +112,8 @@ export async function buscarSiteData(tenantId: string): Promise<Tenant | undefin
 
   const cfgR = await db.execute(sql.raw(`
     SELECT nome, email, telefone_fixo, telefone_whatsapp, endereco, instagram,
-           tipo_comissao, texto_rodape, texto_sobre, quantidade_cartoes, tagline, horario
+           tipo_comissao, texto_rodape, texto_sobre, quantidade_cartoes, tagline, horario,
+           segmento
     FROM config WHERE tenant_id = ${esc(tenantId)} LIMIT 1`));
   const cfg = cfgR.rows[0] as ConfigSiteLinha | undefined;
 
@@ -152,6 +156,9 @@ export async function buscarSiteData(tenantId: string): Promise<Tenant | undefin
   return {
     slug: tenant.slug,
     nome: cfg?.nome ?? tenant.nome,
+    // sem configuração o tenant mostra as duas áreas (fallback do parser)
+    segmento: normalizarSegmento(cfg?.segmento),
+    segmentos: areasDoSegmento(cfg?.segmento),
     tagline: cfg?.tagline ?? '',
     descricao: cfg?.texto_sobre ?? cfg?.tagline ?? '',
     heroTitulo: hero ? String(hero.titulo) : tenant.nome,
@@ -207,6 +214,22 @@ async function buscarFuncionarios(tenantId: string): Promise<Funcionario[]> {
     });
 }
 
+/**
+ * Grava o segmento no cadastro do tenant (`config.segmento`).
+ * Valores fora do vocabulário caem em 'ambos' (ver `normalizarSegmento`).
+ */
+export async function definirSegmento(slug: string, valor: string): Promise<void> {
+  await garantirSeed();
+  const tenant = await buscarTenantPorSlug(slug);
+  if (!tenant) throw new Error(`Tenant não encontrado: ${slug}`);
+
+  await db.execute(
+    sql.raw(
+      `UPDATE config SET segmento = ${esc(normalizarSegmento(valor))} WHERE tenant_id = ${esc(slug)}`,
+    ),
+  );
+}
+
 /** Agendamentos do tenant (para o wizard: conflito em tempo real). */
 export async function buscarAgendamentos(tenantId: string): Promise<Agendamento[]> {
   await garantirSeed();
@@ -233,6 +256,8 @@ export async function buscarAgendamentos(tenantId: string): Promise<Agendamento[
 export interface ResumoTenantAdmin {
   slug: string;
   nome: string;
+  /** Segmento do cadastro, já normalizado para o seletor do admin. */
+  segmento: SegmentoConfig;
   agendamentos: number;
   servicos: number;
   usuarios: number;
@@ -244,12 +269,13 @@ export async function listarResumoAdmin(): Promise<ResumoTenantAdmin[]> {
 
   // Counts agrupados em queries separadas (o pg-mem não suporta subqueries
   // correlacionadas no SELECT) — montamos o resumo no JS.
-  const [t, a, s, u, c] = await Promise.all([
+  const [t, a, s, u, c, cf] = await Promise.all([
     db.execute(sql.raw('SELECT id, slug, nome FROM tenants ORDER BY nome')),
     db.execute(sql.raw('SELECT tenant_id, count(*) AS n FROM agendamentos GROUP BY tenant_id')),
     db.execute(sql.raw('SELECT tenant_id, count(*) AS n FROM servicos GROUP BY tenant_id')),
     db.execute(sql.raw('SELECT tenant_id, count(*) AS n FROM usuarios GROUP BY tenant_id')),
     db.execute(sql.raw('SELECT tenant_id, count(*) AS n FROM comentarios GROUP BY tenant_id')),
+    db.execute(sql.raw('SELECT tenant_id, segmento FROM config')),
   ]);
 
   const contagem = (rows: Linha[]): Map<string, number> =>
@@ -258,10 +284,14 @@ export async function listarResumoAdmin(): Promise<ResumoTenantAdmin[]> {
   const servicos = contagem(s.rows as Linha[]);
   const usuarios = contagem(u.rows as Linha[]);
   const comentarios = contagem(c.rows as Linha[]);
+  const segmentos = new Map(
+    (cf.rows as Linha[]).map((l) => [String(l.tenant_id), l.segmento as string | null]),
+  );
 
   return (t.rows as Linha[]).map((l) => ({
     slug: String(l.slug),
     nome: String(l.nome),
+    segmento: normalizarSegmento(segmentos.get(String(l.id))),
     agendamentos: agendamentos.get(String(l.id)) ?? 0,
     servicos: servicos.get(String(l.id)) ?? 0,
     usuarios: usuarios.get(String(l.id)) ?? 0,

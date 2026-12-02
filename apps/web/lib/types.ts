@@ -1,4 +1,5 @@
 import type { DiaSemana, EscalaFuncionario } from '@barbearia/domain';
+import type { Segmento, SegmentoConfig } from './segmento';
 
 export interface Funcionario {
   id: string;
@@ -22,6 +23,10 @@ export interface ProdutoPublico {
 export interface Tenant {
   slug: string;
   nome: string;
+  /** Configuração bruta do cadastro: 'barbearia' | 'salao' | 'ambos'. */
+  segmento: SegmentoConfig;
+  /** Áreas que a landing deve renderizar (derivado de `segmento`). */
+  segmentos: Segmento[];
   tagline: string;
   descricao: string;
   heroTitulo: string;

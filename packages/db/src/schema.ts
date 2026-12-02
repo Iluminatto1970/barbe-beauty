@@ -420,6 +420,12 @@ export const config = pgTable(
     quantidadeCartoes: integer('quantidade_cartoes').notNull(),
     textoAgendamento: text('texto_agendamento'),
     msgAgendamento: text('msg_agendamento'),
+    /**
+     * Segmento do estabelecimento: 'barbearia', 'salao' ou 'ambos'.
+     * A landing pública mostra só as áreas do segmento
+     * (`apps/web/lib/segmento.ts`); vazio é lido como 'ambos'.
+     */
+    segmento: text('segmento').notNull().default('ambos'),
   },
   (t) => [index('config_tenant_idx').on(t.tenantId), ...isolacaoPorTenant()],
 );
