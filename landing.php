@@ -670,9 +670,5 @@ function lp_iniciais($nome)
     <?php } ?>
   </footer>
 
-  <?php require_once __DIR__ . '/sistema/lead-captura.php'; ?>
-  <?php if (bb_lead_render_gate('landing')) { ?>
-  <script src="js/lead-captura.js" defer></script>
-  <?php } ?>
 </body>
 </html>
