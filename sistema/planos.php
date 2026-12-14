@@ -69,6 +69,15 @@ if (!function_exists('bb_quota_plano')) {
         }
 
         $status = strtolower(trim((string) (isset($tenant_atual['status']) ? $tenant_atual['status'] : '')));
+        if ($status === 'pendente') {
+            // Assinatura nao confirmada: nenhum agendamento ate pagar,
+            // mesmo que o plano contratado seja o PRO (limite 0 = ilimitado).
+            $quota['limite'] = 0;
+            $quota['usados'] = 0;
+            $quota['restantes'] = 0;
+            $quota['ilimitado'] = false;
+            return $quota;
+        }
         if ($status === 'ativo') {
             $quota['ilimitado'] = true;
             $quota['restantes'] = null;

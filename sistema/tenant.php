@@ -1190,7 +1190,7 @@ if (!function_exists('bb_tenant_site_indisponivel')) {
             return false;
         }
         $status = isset($tenant_atual['status']) ? strtolower(trim((string) $tenant_atual['status'])) : '';
-        return in_array($status, array('suspenso', 'cancelado', 'cancelada', 'inativo'), true);
+        return in_array($status, array('pendente', 'suspenso', 'cancelado', 'cancelada', 'inativo'), true);
     }
 }
 

@@ -1,4 +1,7 @@
-<?php 
+<?php
+@ini_set('session.cookie_httponly','1');
+@ini_set('session.cookie_secure','1');
+@ini_set('session.cookie_samesite','Lax');
 
 // ============================================================
 // HEADERS DE SEGURANCA (Sprint 1 - item 40)
@@ -18,8 +21,11 @@ if (!defined('BB_HEADERS_SENT') && php_sapi_name() !== 'cli' && !headers_sent())
 	if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
 		header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
 	}
-	// CSP basico (permite inline scripts/styles usados pelo projeto)
-	header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'self'");
+	// CSP (inline ainda necessario: scripts/onclick inline em todo o projeto).
+	// unsafe-eval so no painel/superadmin (Chart.js antigo usa new Function);
+	// site publico e tenants rodam sem eval. Auditoria 2026-12-13.
+	$bb_eval = (strpos($_SERVER['REQUEST_URI'] ?? '/', '/sistema/') !== false) ? " 'unsafe-eval'" : '';
+	header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'" . $bb_eval . " https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'");
 }
 
 // ============================================================
@@ -1147,8 +1153,20 @@ bb_demo_proteger_requisicao();
 // Cookie CSRF (nao-HttpOnly para leitura via JS/AJAX) - apos definicao dos helpers
 if (php_sapi_name() !== 'cli' && !headers_sent()) {
 	$ct = bb_csrf_token();
-	setcookie('csrf_token', $ct, 0, '/', '', false, false);
+	setcookie('csrf_token', $ct, array('expires'=>0,'path'=>'/','secure'=>true,'httponly'=>false,'samesite'=>'Lax'));
 	$_COOKIE['csrf_token'] = $ct;
 }
 
+// Guarda de sessao das paginas internas do painel (listar/excluir/etc.)
+if (php_sapi_name() !== 'cli') {
+    $bb_uri = isset($_SERVER['REQUEST_URI']) ? parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) : '';
+    if ($bb_uri !== '' && strpos($bb_uri, '/sistema/painel/paginas/') !== false) {
+        if (session_status() !== PHP_SESSION_ACTIVE) @session_start();
+        $bb_sessao_banco = isset($_SESSION['bb_tenant_db']) ? (string) $_SESSION['bb_tenant_db'] : '';
+        if (empty($_SESSION['id']) || $bb_sessao_banco === '' || (function_exists('bb_banco_atual') && $bb_sessao_banco !== bb_banco_atual())) {
+            http_response_code(403);
+            exit('Acesso negado.');
+        }
+    }
+}
 ?>

@@ -71,6 +71,14 @@ if ($lp_demo) {
         $_COOKIE['bb_segmento'] = $lp_seg;
     } elseif (isset($_COOKIE['bb_segmento']) && in_array($_COOKIE['bb_segmento'], array('barbearia', 'salao'), true)) {
         $lp_seg = $_COOKIE['bb_segmento'];
+    } else {
+        // Padrao da vitrine: abre no salao. O seletor da hero troca depois.
+        $lp_seg = 'salao';
+        // Grava o tema para as paginas seguintes (agendamento e site).
+        if (!headers_sent()) {
+            setcookie('bb_segmento', $lp_seg, time() + 31536000, '/');
+        }
+        $_COOKIE['bb_segmento'] = $lp_seg;
     }
 }
 
@@ -79,6 +87,12 @@ if ($lp_demo) {
 bb_aplicar_segmento($lp_seg);
 
 $lp_nome = isset($nome_sistema) ? (string) $nome_sistema : 'Barbearia PRO';
+// Vitrine do SaaS: o nome da pagina e o do produto, nao o do salao de exemplo.
+if ($lp_demo) {
+    $lp_nome = 'Barbearia PRO — agendamento e gestão para barbearias e salões';
+}
+// Canonical: sempre a raiz do site, sem parametros e sem /landing.php.
+$lp_canonico = rtrim(isset($url_sistema) ? (string) $url_sistema : '', '/') . '/';
 $lp_banner = isset($img_banner_index) ? (string) $img_banner_index : '';
 $lp_logo = isset($logo_sistema) ? (string) $logo_sistema : '';
 $lp_endereco = isset($endereco_sistema) ? (string) $endereco_sistema : '';
@@ -106,6 +120,11 @@ if ($lp_sobre === '' || stripos($lp_sobre, 'Este texto pode ser alterado no pain
     $lp_sobre = ($lp_seg === 'salao')
         ? 'Cabelo, unhas e estética com profissionais experientes e um atendimento pensado para você.'
         : 'Cortes clássicos e modernos, barba feita no detalhe e um atendimento que respeita o seu tempo.';
+}
+
+// Vitrine do SaaS: a descricao fala do produto, nao do salao de exemplo.
+if ($lp_demo && stripos($lp_sobre, 'demonstração do Barbearia PRO') !== false) {
+    $lp_sobre = 'Barbearia PRO: agendamento online, agenda, financeiro e comissões para barbearias e salões. Grátis até 20 agendamentos/mês; PRO R$ 49/mês ilimitado.';
 }
 
 // ---- Dados exibidos na landing ----
@@ -198,6 +217,18 @@ function lp_iniciais($nome)
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
   <title><?php echo lp_e($lp_nome); ?></title>
   <meta name="description" content="<?php echo lp_e($lp_sobre); ?>">
+  <link rel="canonical" href="<?php echo lp_e($lp_canonico); ?>">
+  <?php if ($lp_demo) { ?>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Barbearia PRO">
+  <meta property="og:title" content="Barbearia PRO — agendamento e gestão para barbearias e salões">
+  <meta property="og:description" content="<?php echo lp_e($lp_sobre); ?>">
+  <meta property="og:url" content="<?php echo lp_e($lp_canonico); ?>">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Barbearia PRO — agendamento e gestão para barbearias e salões">
+  <meta name="twitter:description" content="<?php echo lp_e($lp_sobre); ?>">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Barbearia PRO","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://beautypro.site/","offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"PRO","price":"49.00","priceCurrency":"BRL"}]}</script>
+  <?php } ?>
   <?php if ($lp_logo !== '' && is_file(__DIR__ . '/images/' . $lp_logo)) { ?>
   <link rel="shortcut icon" href="images/<?php echo lp_e($lp_logo); ?>" type="image/x-icon">
   <?php } elseif (isset($icone_site) && $icone_site !== '' && is_file(__DIR__ . '/images/' . $icone_site)) { ?>
@@ -213,7 +244,7 @@ function lp_iniciais($nome)
   <?php if ($lp_demo) { ?>
   <div class="lp-faixa-demo" role="note">
     <div class="lp-wrap">
-      <span><b>Demonstração</b> — este site é um exemplo do sistema Barbearia PRO: o agendamento e o painel são simulados para <?php echo $lp_seg === 'salao' ? 'salão' : 'barbearia'; ?>.</span>
+      <span><b>Demonstração</b> — este site é um exemplo do sistema Barbearia PRO — grátis até 20 agendamentos/mês, PRO R$ 49/mês ilimitado: o agendamento e o painel são simulados para <?php echo $lp_seg === 'salao' ? 'salão' : 'barbearia'; ?>.</span>
       <a href="assinar.php">Criar a conta do meu estabelecimento →</a>
     </div>
   </div>
@@ -227,7 +258,7 @@ function lp_iniciais($nome)
         <span><?php echo lp_e($lp_nome); ?></span>
       </a>
       <nav class="lp-topo-links">
-        <a href="#servicos">Serviços</a>
+        <?php if (!empty($lp_servicos)) { ?><a href="#servicos">Serviços</a><?php } ?>
         <?php if ($lp_demo) { ?><a href="#recursos">Recursos</a><?php } ?>
         <a href="#profissionais">Profissionais</a>
         <a href="#contato">Contato</a>
@@ -264,7 +295,11 @@ function lp_iniciais($nome)
 
         <div class="lp-hero-acoes">
           <a class="lp-btn lp-btn-principal" href="agendamentos">Agendar horário</a>
+          <?php if (!empty($lp_servicos)) { ?>
           <a class="lp-btn lp-btn-secundario" href="#servicos">Ver serviços</a>
+          <?php } elseif ($lp_demo) { ?>
+          <a class="lp-btn lp-btn-secundario" href="#recursos">Ver recursos</a>
+          <?php } ?>
         </div>
         <?php if ($lp_demo) { ?>
         <p class="lp-nota-demo">Demonstração: o agendamento e o painel são exemplos do sistema — nenhuma reserva é registrada de verdade.</p>
@@ -299,6 +334,31 @@ function lp_iniciais($nome)
   </section>
 
   <?php if ($lp_demo) { ?>
+  <!-- Agendamento e financeiro: os dois pilares do produto na vitrine -->
+  <section class="lp-secao" id="agendamento-financeiro">
+    <div class="lp-wrap">
+      <div class="lp-secao-cabecalho">
+        <span class="lp-kicker">Agendamento e financeiro</span>
+        <h2>A agenda cheia e o caixa no controle</h2>
+        <p>O agendamento alimenta o financeiro. O que o cliente marca vira venda, comissão e conta a receber sem digitação dupla.</p>
+      </div>
+      <div class="lp-grade">
+        <div class="lp-card lp-recurso">
+          <span class="lp-recurso-icone">◷</span>
+          <h3>Agendamento online</h3>
+          <p>O cliente escolhe serviço, profissional, dia e horário sozinho, 24 horas por dia. A agenda de cada profissional se atualiza na hora, sem mensagens e sem conflito de horário.</p>
+          <a class="lp-link" href="agendamentos">Ver o agendamento</a>
+        </div>
+        <div class="lp-card lp-recurso">
+          <span class="lp-recurso-icone">◈</span>
+          <h3>Controle financeiro</h3>
+          <p>Vendas, comissões, contas a pagar e a receber, entradas e saídas em um só lugar. O fechamento do dia mostra o que entrou, o que saiu e o que o profissional recebe.</p>
+          <a class="lp-link" href="sistema/">Ver o painel</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Recursos do sistema: apresentacao do produto (nao aparece no site de um cliente) -->
   <section class="lp-secao" id="recursos">
     <div class="lp-wrap">
@@ -605,7 +665,7 @@ function lp_iniciais($nome)
     </div>
     <?php if ($lp_demo) { ?>
     <div class="lp-wrap" style="margin-top:14px">
-      <span>Demonstração do sistema Barbearia PRO — feito para barbearias, salões de beleza e qualquer estabelecimento que trabalhe com beleza. <a href="assinar.php">Criar a conta do meu estabelecimento</a></span>
+      <span>Demonstração do sistema Barbearia PRO (PRO R$ 49/mês) — feito para salões de beleza, barbearias e qualquer estabelecimento que trabalhe com beleza. <a href="assinar.php">Criar a conta do meu estabelecimento</a></span>
     </div>
     <?php } ?>
   </footer>
