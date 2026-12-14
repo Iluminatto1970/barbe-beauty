@@ -59,6 +59,19 @@ if (strpos($nome_evento, 'PAYMENT_SPLIT') === 0 || strpos($nome_evento, 'SUBSCRI
     wh_responder(200, 'Evento de split recebido.');
 }
 
+// O webhook esta assinado em todos os eventos da conta. Informativos
+// (criada/atualizada/visualizada/antecipada...) nao mudam acesso nem
+// registro: respondem 200 e saem, para nao rebaixar cobranca paga.
+$eventos_uteis = array(
+    'PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED_IN_CASH',
+    'PAYMENT_OVERDUE', 'PAYMENT_REFUNDED', 'PAYMENT_DELETED',
+    'PAYMENT_CHARGEBACK_REQUESTED', 'PAYMENT_CHARGEBACK_DISPUTE',
+    'SUBSCRIPTION_DELETED',
+);
+if (!in_array($nome_evento, $eventos_uteis, true)) {
+    wh_responder(200, 'Evento informativo recebido.');
+}
+
 $pagamento = isset($evento['payment']) && is_array($evento['payment']) ? $evento['payment'] : null;
 
 if ($pagamento && !empty($pagamento['id'])) {

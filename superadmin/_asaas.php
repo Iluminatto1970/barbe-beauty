@@ -331,7 +331,24 @@ if (!function_exists('asaas_criar_assinatura')) {
         $existente = isset($tenant['asaas_subscription_id']) ? trim((string) $tenant['asaas_subscription_id']) : '';
         $situacao = isset($tenant['asaas_assinatura']) ? strtolower(trim((string) $tenant['asaas_assinatura'])) : '';
         if ($existente !== '' && $situacao !== 'cancelada') {
-            return array('ok' => true, 'erro' => '', 'id' => $existente, 'reaproveitada' => true, 'dados' => null);
+            // Confere no Asaas: assinatura apagada/inativa ou com valor
+            // divergente nao gera a fatura certa; nesse caso cria outra.
+            // Falha de rede nao trava: reaproveita a conhecida.
+            $conf = asaas_req('GET', '/subscriptions/' . $existente);
+            if ($conf['ok']) {
+                $st = strtoupper(trim((string) (isset($conf['dados']['status']) ? $conf['dados']['status'] : '')));
+                $vl = isset($conf['dados']['value']) ? (float) $conf['dados']['value'] : 0.0;
+                if ($st === 'ACTIVE' && abs($vl - round((float) $valor, 2)) < 0.01) {
+                    return array('ok' => true, 'erro' => '', 'id' => $existente, 'reaproveitada' => true, 'dados' => null);
+                }
+                error_log('asaas: assinatura ' . $existente . ' do tenant ' . (int) $tenant['id']
+                    . ' nao reaproveitada (status ' . $st . ', valor ' . $vl . '); criando outra.');
+            } elseif ((int) $conf['status'] === 404) {
+                error_log('asaas: assinatura ' . $existente . ' do tenant ' . (int) $tenant['id']
+                    . ' nao existe mais no Asaas; criando outra.');
+            } else {
+                return array('ok' => true, 'erro' => '', 'id' => $existente, 'reaproveitada' => true, 'dados' => null);
+            }
         }
 
         $cliente = asaas_cliente_do_tenant($pdo, $tenant);
@@ -381,8 +398,26 @@ if (!function_exists('asaas_criar_assinatura')) {
             ));
         }
 
+        // Retorno pos-pagamento: a fatura devolve o pagador para a tela de
+        // pagamento (que confirma na API e libera). O Asaas so aceita
+        // successUrl do dominio cadastrado na conta; se recusar, a escada
+        // abaixo repete sem callback, depois sem split. Nada disso trava
+        // a venda.
+        $token_tenant = isset($tenant['token']) ? trim((string) $tenant['token']) : '';
+        $dados['callback'] = array(
+            'successUrl'   => 'https://beautypro.site/assinar-pagamento.php'
+                . ($token_tenant !== '' ? '?t=' . urlencode($token_tenant) : ''),
+            'autoRedirect' => true,
+        );
+
         $r = asaas_req('POST', '/subscriptions', $dados);
         $split_erro = '';
+        if (!$r['ok'] && isset($dados['callback'])) {
+            error_log('asaas: callback recusado para o tenant ' . (int) $tenant['id']
+                . ' (' . $r['erro'] . '); repetindo sem callback.');
+            unset($dados['callback']);
+            $r = asaas_req('POST', '/subscriptions', $dados);
+        }
         if (!$r['ok'] && $split) {
             // walletId recusado ou split invalido nao pode travar a
             // venda: cria a assinatura sem split e registra o erro
@@ -513,7 +548,7 @@ if (!function_exists('asaas_registrar_pagamento')) {
         $referencia = substr($venc, 0, 7);
 
         $pago      = asaas_evento_pago($evento);
-        $estornado = in_array((string) $evento, array('PAYMENT_REFUNDED', 'PAYMENT_DELETED', 'PAYMENT_CHARGEBACK_REQUESTED'), true);
+        $estornado = in_array((string) $evento, array('PAYMENT_REFUNDED', 'PAYMENT_DELETED', 'PAYMENT_CHARGEBACK_REQUESTED', 'PAYMENT_CHARGEBACK_DISPUTE'), true);
         $status_local = $pago ? 'pago' : ($estornado ? 'estornado' : 'pendente');
 
         try {
@@ -522,8 +557,15 @@ if (!function_exists('asaas_registrar_pagamento')) {
             $id_existente = $existe->fetchColumn();
 
             if ($id_existente) {
+                // Evento informativo (CREATED/UPDATED/OVERDUE...) depois do
+                // pagamento nao rebaixa 'pago' para 'pendente' nem apaga
+                // pago_em: so estorno/chargeback desfaz.
                 $q = $pdo->prepare("UPDATE saas_pagamentos
-                    SET status = :status, valor = :valor, pago_em = :pago, asaas_status = :astatus,
+                    SET status = CASE WHEN status = 'pago' AND :status = 'pendente'
+                                      THEN status ELSE :status END,
+                        valor = :valor,
+                        pago_em = CASE WHEN :pago IS NULL THEN pago_em ELSE :pago END,
+                        asaas_status = :astatus,
                         asaas_link = :link, asaas_venc = :venc
                     WHERE id = :id");
                 $q->bindValue(':id', $id_existente, PDO::PARAM_INT);
@@ -664,7 +706,55 @@ if (!function_exists('asaas_liberar_tenant')) {
         $registro  = asaas_registrar_pagamento($pdo, $tenant_id, $pagamento, $evento);
         $resultado = array('pago' => false, 'registro' => $registro, 'ativacao' => null);
 
-        if (!$registro['ok'] || !asaas_evento_pago($evento)) {
+        if (!$registro['ok']) {
+            return $resultado;
+        }
+
+        // Estorno/chargeback de cobranca que tinha liberado o acesso:
+        // suspende na hora (site e painel respondem 503), em vez de deixar
+        // o acesso ate o vencimento. PAYMENT_DELETED fica fora: apagar
+        // cobranca pendente nao e falha de pagamento.
+        if (in_array((string) $evento, array('PAYMENT_REFUNDED', 'PAYMENT_CHARGEBACK_REQUESTED', 'PAYMENT_CHARGEBACK_DISPUTE'), true)) {
+            try {
+                $q = $pdo->prepare("UPDATE tenants SET status = 'suspenso', asaas_assinatura = 'suspensa'
+                    WHERE id = :id AND status = 'ativo'");
+                $q->bindValue(':id', $tenant_id, PDO::PARAM_INT);
+                $q->execute();
+                if ($q->rowCount() > 0) {
+                    error_log('asaas: tenant ' . $tenant_id . ' suspenso por ' . (string) $evento
+                        . ' da cobranca ' . (isset($pagamento['id']) ? (string) $pagamento['id'] : '?') . '.');
+                }
+            } catch (Exception $e) {
+                // registro do estorno ja gravado; suspensao e o passo seguinte
+            }
+            return $resultado;
+        }
+
+        if (!asaas_evento_pago($evento)) {
+            return $resultado;
+        }
+
+        // Pagamento menor que o plano nao libera: cobranca avulsa ou valor
+        // alterado fora do checkout nao vira PRO pago.
+        $valor_pago = isset($pagamento['value']) ? (float) $pagamento['value'] : 0.0;
+        $valor_plano = 0.0;
+        try {
+            $q = $pdo->prepare("SELECT p.valor FROM tenants t
+                LEFT JOIN saas_planos p ON p.id = t.plano_id WHERE t.id = :id LIMIT 1");
+            $q->bindValue(':id', $tenant_id, PDO::PARAM_INT);
+            $q->execute();
+            $valor_plano = (float) $q->fetchColumn();
+        } catch (Exception $e) {
+            $valor_plano = 0.0;
+        }
+        if ($valor_plano <= 0) {
+            $cfg = asaas_config();
+            $valor_plano = (float) $cfg['valor'];
+        }
+        if ($valor_pago > 0 && $valor_plano > 0 && $valor_pago < $valor_plano - 0.01) {
+            error_log('asaas: pagamento de ' . $valor_pago . ' abaixo do plano (' . $valor_plano
+                . ') do tenant ' . $tenant_id . '; acesso nao liberado.');
+            $resultado['registro']['erro'] = 'valor abaixo do plano';
             return $resultado;
         }
 
