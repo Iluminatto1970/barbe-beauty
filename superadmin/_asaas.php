@@ -10,6 +10,7 @@
 // ============================================================
 
 require_once(__DIR__ . '/../sistema/conexao.php');
+require_once(__DIR__ . '/_aliados.php');
 
 define('ASAAS_VALOR_PADRAO_PADRAO', 49.00);
 
@@ -234,6 +235,14 @@ if (!function_exists('asaas_garantir_colunas')) {
         } catch (Exception $e) {
             // indice ja existe
         }
+
+        // Aliados (split 30%): tabela + colunas de captacao.
+        // Falha aqui nunca pode derrubar a cobranca.
+        try {
+            bb_aliados_garantir($pdo);
+        } catch (Exception $e) {
+            error_log('aliados: falha ao garantir tabelas: ' . $e->getMessage());
+        }
     }
 }
 
@@ -355,7 +364,37 @@ if (!function_exists('asaas_criar_assinatura')) {
             'externalReference' => 'tenant-' . (int) $tenant['id'],
         );
 
+        // Split do aliado que captou o cliente (30% da venda e de
+        // cada mensalidade). So entra com aliado aprovado + walletId
+        // valido; o percentual incide sobre o valor liquido da
+        // cobranca (regra do Asaas). Ver superadmin/_aliados.php.
+        $split = null;
+        try {
+            $split = bb_aliado_split_para_tenant($pdo, $tenant);
+        } catch (Exception $e) {
+            $split = null;
+        }
+        if ($split) {
+            $dados['split'] = array(array(
+                'walletId'        => $split['walletId'],
+                'percentualValue' => $split['percentualValue'],
+            ));
+        }
+
         $r = asaas_req('POST', '/subscriptions', $dados);
+        $split_erro = '';
+        if (!$r['ok'] && $split) {
+            // walletId recusado ou split invalido nao pode travar a
+            // venda: cria a assinatura sem split e registra o erro
+            // para o Iluminatto corrigir o cadastro do aliado.
+            $split_erro = $r['erro'];
+            error_log('aliados: split recusado para o tenant ' . (int) $tenant['id']
+                . ' (aliado ' . (int) $split['aliado_id'] . '): ' . $split_erro
+                . ' - assinatura criada sem split.');
+            unset($dados['split']);
+            $split = null;
+            $r = asaas_req('POST', '/subscriptions', $dados);
+        }
         if (!$r['ok']) {
             return array('ok' => false, 'erro' => $r['erro']);
         }
@@ -365,12 +404,19 @@ if (!function_exists('asaas_criar_assinatura')) {
             return array('ok' => false, 'erro' => 'O Asaas não retornou a assinatura criada.');
         }
 
-        $q = $pdo->prepare("UPDATE tenants SET asaas_subscription_id = :sid, asaas_assinatura = 'ativa' WHERE id = :id");
+        if ($split) {
+            $q = $pdo->prepare("UPDATE tenants SET asaas_subscription_id = :sid, asaas_assinatura = 'ativa',
+                split_percentual = :percentual, split_aplicado_em = NOW() WHERE id = :id");
+            $q->bindValue(':percentual', $split['percentualValue']);
+        } else {
+            $q = $pdo->prepare("UPDATE tenants SET asaas_subscription_id = :sid, asaas_assinatura = 'ativa' WHERE id = :id");
+        }
         $q->bindValue(':sid', $sid);
         $q->bindValue(':id', (int) $tenant['id'], PDO::PARAM_INT);
         $q->execute();
 
-        return array('ok' => true, 'erro' => '', 'id' => $sid, 'dados' => $r['dados']);
+        return array('ok' => true, 'erro' => '', 'id' => $sid, 'dados' => $r['dados'],
+            'split' => $split, 'split_erro' => $split_erro);
     }
 }
 
@@ -627,5 +673,46 @@ if (!function_exists('asaas_liberar_tenant')) {
         $resultado['pago'] = !empty($resultado['ativacao']['ok']);
 
         return $resultado;
+    }
+}
+
+if (!function_exists('asaas_aplicar_split_tenant')) {
+    // Aplica (ou atualiza) o split do aliado numa assinatura que ja
+    // existe, ex.: aliado aprovado depois que o cliente ja assinou.
+    // Vale para as PROXIMAS cobrancas geradas; cobrancas ja geradas
+    // nao mudam (regra do Asaas). Sem aliado aprovado + walletId,
+    // devolve erro sem tocar na assinatura.
+    function asaas_aplicar_split_tenant($pdo, $tenant)
+    {
+        if (empty($tenant['asaas_subscription_id'])) {
+            return array('ok' => false, 'erro' => 'Este estabelecimento ainda nao tem assinatura no Asaas.');
+        }
+        $split = null;
+        try {
+            $split = bb_aliado_split_para_tenant($pdo, $tenant);
+        } catch (Exception $e) {
+            $split = null;
+        }
+        if (!$split) {
+            return array('ok' => false, 'erro' => 'Sem split aplicavel: confira se o aliado esta aprovado e com walletId valido.');
+        }
+        $r = asaas_req('PUT', '/subscriptions/' . $tenant['asaas_subscription_id'], array(
+            'split' => array(array(
+                'walletId'        => $split['walletId'],
+                'percentualValue' => $split['percentualValue'],
+            )),
+        ));
+        if (!$r['ok']) {
+            return array('ok' => false, 'erro' => $r['erro']);
+        }
+        try {
+            $q = $pdo->prepare("UPDATE tenants SET split_percentual = :percentual, split_aplicado_em = NOW() WHERE id = :id");
+            $q->bindValue(':percentual', $split['percentualValue']);
+            $q->bindValue(':id', (int) $tenant['id'], PDO::PARAM_INT);
+            $q->execute();
+        } catch (Exception $e) {
+            // split aplicado no Asaas; snapshot local e secundario
+        }
+        return array('ok' => true, 'erro' => '', 'split' => $split);
     }
 }

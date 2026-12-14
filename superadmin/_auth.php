@@ -3,7 +3,7 @@
 // SUPER ADMIN (SaaS) - autenticacao, helpers e layout
 // ============================================================
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
+    @ini_set('session.cookie_httponly','1'); @ini_set('session.cookie_secure','1'); @ini_set('session.cookie_samesite','Lax'); session_start();
 }
 require_once(__DIR__ . '/../sistema/conexao.php');
 require_once(__DIR__ . '/../sistema/leads.php');
@@ -105,6 +105,7 @@ function sa_topo($titulo)
             'planos.php'        => 'Planos',
             'assinaturas.php'   => 'Assinaturas',
             'asaas.php'         => 'Cobranças',
+            'aliados.php'       => 'Aliados',
         );
         echo '<header class="topbar"><div class="brand">⚙️ <strong>Super Admin</strong><span class="muted">painel SaaS</span></div>';
         echo '<nav class="nav">';

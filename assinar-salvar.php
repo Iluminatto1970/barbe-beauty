@@ -34,13 +34,17 @@ $plano_id  = (int) @$_POST['plano_id'];
 $forma     = (string) @$_POST['forma'];
 $cpf_cnpj  = preg_replace('/\D+/', '', (string) @$_POST['cpf_cnpj']);
 $segmento  = (isset($_POST['segmento']) && $_POST['segmento'] === 'salao') ? 'salao' : 'barbearia';
+$aliado_codigo = bb_aliado_codigo_normalizar(isset($_POST['aliado']) ? $_POST['aliado'] : '');
+if ($aliado_codigo === '' && !empty($_SESSION['aliado_codigo'])) {
+    $aliado_codigo = bb_aliado_codigo_normalizar($_SESSION['aliado_codigo']);
+}
 
 $formas_validas = array('UNDEFINED', 'PIX', 'BOLETO');
 if (!in_array($forma, $formas_validas, true)) {
     $forma = 'UNDEFINED';
 }
 
-$voltar = function ($mensagem) use ($nome, $slug, $email, $telefone, $cpf_cnpj, $segmento) {
+$voltar = function ($mensagem) use ($nome, $slug, $email, $telefone, $cpf_cnpj, $segmento, $aliado_codigo) {
     $params = http_build_query(array(
         'erro'      => $mensagem,
         'nome'      => $nome,
@@ -49,6 +53,7 @@ $voltar = function ($mensagem) use ($nome, $slug, $email, $telefone, $cpf_cnpj, 
         'telefone'  => $telefone,
         'cpf_cnpj'  => $cpf_cnpj,
         'segmento'  => $segmento,
+        'aliado'    => $aliado_codigo,
     ));
     header('Location: assinar.php?' . $params);
     exit;
@@ -165,6 +170,18 @@ try {
 
 if ($tenant_id === 0) {
     $tenant_id = (int) $pdo->lastInsertId();
+}
+
+// Quem captou o cliente (aliado): grava antes da assinatura para o
+// split de 30% ja valer na primeira cobranca. Codigo invalido ou
+// aliado nao aprovado nao trava o cadastro (split so com aprovado
+// + walletId, ver superadmin/_aliados.php).
+if ($aliado_codigo !== '') {
+    try {
+        bb_aliado_registrar_captura($pdo, $tenant_id, $aliado_codigo);
+    } catch (Exception $e) {
+        // captacao e secundaria: o cadastro segue normalmente
+    }
 }
 
 // Subdominio do cliente

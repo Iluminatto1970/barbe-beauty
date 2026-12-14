@@ -23,6 +23,23 @@ foreach ($planos as $p) {
 }
 
 $erro = isset($_GET['erro']) ? (string) $_GET['erro'] : '';
+// Captacao por aliado: link ?aliado=CODIGO (ou ?ref=) guarda o codigo
+// na sessao e preenche o campo; quem captou fica gravado no tenant.
+$aliado_codigo = '';
+foreach (array('aliado', 'ref') as $param_aliado) {
+    if (isset($_GET[$param_aliado])) {
+        $aliado_codigo = bb_aliado_codigo_normalizar($_GET[$param_aliado]);
+        if ($aliado_codigo !== '') {
+            break;
+        }
+    }
+}
+if ($aliado_codigo === '' && !empty($_SESSION['aliado_codigo'])) {
+    $aliado_codigo = bb_aliado_codigo_normalizar($_SESSION['aliado_codigo']);
+}
+if ($aliado_codigo !== '') {
+    $_SESSION['aliado_codigo'] = $aliado_codigo;
+}
 $seg_sel = (isset($_GET['segmento']) && $_GET['segmento'] === 'salao') ? 'salao' : 'barbearia';
 $csrf = bin2hex(random_bytes(16));
 $_SESSION['assinar_csrf'] = $csrf;
@@ -128,6 +145,11 @@ $_SESSION['assinar_csrf'] = $csrf;
             <label for="cpf_cnpj">CPF ou CNPJ</label>
             <input type="text" id="cpf_cnpj" name="cpf_cnpj" maxlength="20" placeholder="somente números" value="<?php echo sa_e(isset($_GET['cpf_cnpj']) ? $_GET['cpf_cnpj'] : ''); ?>">
             <small class="muted">Necessário apenas para emitir a cobrança do plano pago.</small>
+          </div>
+          <div class="campo" style="margin-top:12px">
+            <label for="aliado">Código de indicação (se tiver)</label>
+            <input type="text" id="aliado" name="aliado" maxlength="40" placeholder="codigo de quem indicou" value="<?php echo sa_e($aliado_codigo); ?>">
+            <small class="muted">Se alguém indicou o Barbearia PRO para você, o código já vem preenchido pelo link.</small>
           </div>
 
           <div class="duas-colunas" style="margin-top:12px">

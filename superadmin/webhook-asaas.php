@@ -50,6 +50,15 @@ try {
     wh_responder(500, 'Falha ao preparar o banco.');
 }
 
+// Eventos de split sao apenas informativos aqui: o repasse de 30%
+// ao aliado e feito pelo proprio Asaas. Sem este corte, um
+// PAYMENT_SPLIT_DONE cairia no registro de pagamento e marcaria a
+// cobranca paga como 'pendente' de novo.
+if (strpos($nome_evento, 'PAYMENT_SPLIT') === 0 || strpos($nome_evento, 'SUBSCRIPTION_SPLIT') === 0) {
+    error_log('asaas-webhook: evento de split ' . $nome_evento . ' recebido.');
+    wh_responder(200, 'Evento de split recebido.');
+}
+
 $pagamento = isset($evento['payment']) && is_array($evento['payment']) ? $evento['payment'] : null;
 
 if ($pagamento && !empty($pagamento['id'])) {
