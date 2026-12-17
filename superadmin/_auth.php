@@ -187,7 +187,9 @@ function sa_garantir_tabelas($pdo)
     // Oportunidades comerciais capturadas na landing do SaaS.
     bb_leads_garantir_tabela($pdo);
 
-    // Planos padrao (idempotente): gratuito com cota e PRO mensal
+    // Planos padrao (idempotente): gratuito com cota e PRO mensal R$ 54,90.
+    // A checagem tem de ser pelo valor vigente: com 49.00 ela recriava um
+    // plano PRO de R$ 49 apos a migracao 011 (e o Hotmart pega o mais barato).
     static $planos_ok = false;
     if (!$planos_ok) {
         $tem_gratis = (int) $pdo->query("SELECT COUNT(*) FROM saas_planos WHERE ativo = 'Sim' AND valor <= 0")->fetchColumn();
@@ -195,10 +197,10 @@ function sa_garantir_tabelas($pdo)
             $pdo->exec("INSERT INTO saas_planos (nome, valor, limite_profissionais, limite_agendamentos, ativo)
                 VALUES ('Grátis', 0.00, 0, 30, 'Sim')");
         }
-        $tem_pro = (int) $pdo->query("SELECT COUNT(*) FROM saas_planos WHERE ativo = 'Sim' AND valor = 49.00")->fetchColumn();
+        $tem_pro = (int) $pdo->query("SELECT COUNT(*) FROM saas_planos WHERE ativo = 'Sim' AND valor = 54.90")->fetchColumn();
         if ($tem_pro === 0) {
             $pdo->exec("INSERT INTO saas_planos (nome, valor, limite_profissionais, limite_agendamentos, ativo)
-                VALUES ('PRO', 49.00, 0, 0, 'Sim')");
+                VALUES ('PRO', 54.90, 0, 0, 'Sim')");
         }
         $planos_ok = true;
     }
