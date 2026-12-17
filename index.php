@@ -10,6 +10,22 @@
 // ============================================================
 require_once(__DIR__ . '/sistema/conexao.php');
 
+// Escape de saida (OWASP XSS): todo campo vindo do banco (editavel pelo
+// tenant no painel: servico, produto, depoimento, textos) e texto, nao HTML.
+if (!function_exists('bb_e')) {
+    function bb_e($valor) { return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8'); }
+    function bb_foto($valor) { return bb_e(basename((string) $valor)); }
+    function bb_fone($valor) { return preg_replace('/\D+/', '', (string) $valor); }
+    // Mapa: so iframe do Google Maps, reconstruido; qualquer outro HTML
+    // gravado no campo e descartado (era echo cru = XSS armazenado).
+    function bb_mapa($valor) {
+        if (preg_match('#<iframe[^>]+src=["\'](https://(?:www\.)?google\.com/maps[^"\']*)["\']#i', (string) $valor, $m)) {
+            return '<iframe src="' . bb_e(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8')) . '" width="100%" height="100%" style="border:0" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>';
+        }
+        return '';
+    }
+}
+
 // Nada de HTML velho preso no navegador: a home sempre revalida.
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
@@ -1216,13 +1232,13 @@ for($i=0; $i < $total_reg; $i++){
                 <div class="col-md-6 ">
                   <div class="detail-box">
                     <h1>
-                     <?php echo $titulo ?>
+                     <?php echo bb_e($titulo) ?>
                     </h1>
                     <p>
-                     <?php echo $descricao ?>
+                     <?php echo bb_e($descricao) ?>
                     </p>
                     <div class="btn-box">
-                      <a href="http://api.whatsapp.com/send?1=pt_BR&phone=<?php echo $tel_whatsapp ?>" target="_blank" class="service_btn">
+                      <a href="https://wa.me/<?php echo bb_fone($tel_whatsapp) ?>" target="_blank" class="service_btn">
                         <i class="fa fa-whatsapp" aria-hidden="true"></i>
                         Contate-nos
                       </a>
@@ -1358,7 +1374,7 @@ for($i=0; $i < $total_reg; $i++){
             foreach ($res[$i] as $key => $value){}
             $id = $res[$i]['id'];
             $nome = $res[$i]['nome'];
-            echo '<span class="category_tag">' . $nome . '</span>';
+            echo '<span class="category_tag">' . bb_e($nome) . '</span>';
           }
           ?>
           </div>
@@ -1391,13 +1407,13 @@ for($i=0; $i < $total_reg; $i++){
           <div class="col-lg-3 col-md-4 col-sm-6 mb-4 d-flex">
             <div class="service_card">
               <div class="service_img_container">
-                <img src="sistema/painel/img/servicos/<?php echo $foto ?>" alt="<?php echo $nome ?>">
+                <img src="sistema/painel/img/servicos/<?php echo bb_foto($foto) ?>" alt="<?php echo bb_e($nome) ?>">
                 <div class="service_overlay">
                   <i class="fa <?php echo ($segmento == 'salao') ? 'fa-magic' : 'fa-cut'; ?>"></i>
                 </div>
               </div>
               <div class="service_content">
-                <h5 class="service_title"><?php echo $nome ?></h5>
+                <h5 class="service_title"><?php echo bb_e($nome) ?></h5>
                 <div class="service_price"><?php echo $valorF ?></div>
                 <a href="agendamentos" class="service_btn">
                   <i class="fa fa-calendar"></i> Agendar Serviço
@@ -1421,7 +1437,7 @@ for($i=0; $i < $total_reg; $i++){
       <div class="row">
         <div class="col-md-6 px-0">
           <div class="img-box ">
-            <img src="images/<?php echo $imagem_sobre ?>" class="box_img" alt="about img">
+            <img src="images/<?php echo bb_foto($imagem_sobre) ?>" class="box_img" alt="about img">
           </div>
         </div>
         <div class="col-md-5">
@@ -1432,9 +1448,9 @@ for($i=0; $i < $total_reg; $i++){
               </h2>
             </div>
             <p class="detail_p_mt">
-              <?php echo $texto_sobre ?>
+              <?php echo bb_e($texto_sobre) ?>
             </p>
-            <a href="http://api.whatsapp.com/send?1=pt_BR&phone=<?php echo $tel_whatsapp ?>" class="service_btn">
+            <a href="https://wa.me/<?php echo bb_fone($tel_whatsapp) ?>" class="service_btn">
               <i class="fa fa-whatsapp"></i> Mais Informações
             </a>
           </div>
@@ -1479,7 +1495,7 @@ for($i=0; $i < $total_reg; $i++){
           <div class="col-lg-3 col-md-4 col-sm-6 mb-4 d-flex">
             <div class="product_card">
               <div class="product_img_container">
-                <img src="sistema/painel/img/produtos/<?php echo $foto ?>" alt="<?php echo $nome ?>" title="<?php echo $descricao ?>">
+                <img src="sistema/painel/img/produtos/<?php echo bb_foto($foto) ?>" alt="<?php echo bb_e($nome) ?>" title="<?php echo bb_e($descricao) ?>">
                 <div class="product_overlay">
                   <i class="fa fa-shopping-cart"></i>
                 </div>
@@ -1488,9 +1504,9 @@ for($i=0; $i < $total_reg; $i++){
                 </div>
               </div>
               <div class="product_content">
-                <h5 class="product_title"><?php echo $nome ?></h5>
+                <h5 class="product_title"><?php echo bb_e($nome) ?></h5>
                 <div class="product_price"><?php echo $valorF ?></div>
-                <a target="_blank" href="http://api.whatsapp.com/send?1=pt_BR&phone=<?php echo $tel_whatsapp ?>&text=Olá, gostaria de saber mais informações sobre o produto <?php echo $nome ?>" class="product_btn">
+                <a target="_blank" href="https://wa.me/<?php echo bb_fone($tel_whatsapp) ?>?text=<?php echo urlencode('Olá, gostaria de saber mais informações sobre o produto ' . $nome) ?>" class="product_btn">
                   <i class="fa fa-whatsapp whatsapp_icon"></i>Comprar no WhatsApp
                 </a>
               </div>
@@ -1549,11 +1565,11 @@ for($i=0; $i < $total_reg; $i++){
         </div>
         <div class="col-md-6">
           <div class="map_container">
-           <?php echo $mapa ?>
+           <?php echo bb_mapa($mapa) ?>
            <div class="map_overlay">
              <h5><i class="fa fa-map-marker"></i>Nossa Localização</h5>
-             <p><i class="fa fa-home"></i><?php echo $endereco_sistema ?></p>
-             <p><i class="fa fa-phone"></i><?php echo $telefone_fixo_sistema ?></p>
+             <p><i class="fa fa-home"></i><?php echo bb_e($endereco_sistema) ?></p>
+             <p><i class="fa fa-phone"></i><?php echo bb_e($telefone_fixo_sistema) ?></p>
              <p><i class="fa fa-clock-o"></i>Seg-Sex: 8h às 18h | Sáb: 8h às 16h</p>
              <a href="https://www.google.com/maps/dir//<?php echo urlencode($endereco_sistema) ?>" target="_blank" class="map_directions_btn">
                <i class="fa fa-map-marker"></i> Como Chegar
@@ -1605,15 +1621,15 @@ if($total_reg > 0){
                 </div>
                 <div class="testimonial-content">
                   <p class="testimonial-text">
-                    "<?php echo $texto ?>"
+                    "<?php echo bb_e($texto) ?>"
                   </p>
                 </div>
                 <div class="testimonial-author">
                   <div class="author-avatar">
-                    <img src="sistema/painel/img/comentarios/<?php echo $foto ?>" alt="<?php echo $nome ?>">
+                    <img src="sistema/painel/img/comentarios/<?php echo bb_foto($foto) ?>" alt="<?php echo bb_e($nome) ?>">
                   </div>
                   <div class="author-info">
-                    <h5 class="author-name"><?php echo $nome ?></h5>
+                    <h5 class="author-name"><?php echo bb_e($nome) ?></h5>
                     <div class="rating">
                       <i class="fa fa-star"></i>
                       <i class="fa fa-star"></i>
