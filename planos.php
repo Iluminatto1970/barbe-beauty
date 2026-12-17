@@ -52,7 +52,7 @@ foreach ($bbv_pagos as $bbv_p) {
     }
 }
 if ($bbv_preco_pago === null) {
-    $bbv_preco_pago = 49.00;
+    $bbv_preco_pago = 54.90;
 }
 
 function bbv_brl($valor)

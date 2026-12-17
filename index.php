@@ -1265,7 +1265,7 @@ for($i=0; $i < $total_reg; $i++){
           <h2 style="color:#fff;font-size:34px;margin:12px 0 14px">Comece grátis hoje</h2>
           <p style="color:#cbd5e0;font-size:17px;line-height:1.7;margin:0 0 16px">
             Crie sua conta sem cartão e use até <strong style="color:#fff">20 agendamentos por mês</strong> de graça.
-            Quando o movimento crescer, o plano PRO libera agendamentos ilimitados por <strong style="color:#fff">R$ 49/mês</strong>.
+            Quando o movimento crescer, o plano PRO libera agendamentos ilimitados por <strong style="color:#fff">R$ 54,90/mês</strong>.
           </p>
           <p style="color:#cbd5e0;font-size:15px;line-height:1.7;margin:0 0 22px">
             E não é só agenda: é o <strong style="color:#fff">gestor completo da sua barbearia ou salão</strong> —

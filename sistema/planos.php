@@ -13,7 +13,7 @@ if (!function_exists('bb_plano_upgrade_preco')) {
     {
         global $pdo_controle;
         if (!$pdo_controle) {
-            return 49.00;
+            return 54.90;
         }
         try {
             $valor = $pdo_controle->query("SELECT MIN(valor) FROM saas_planos WHERE ativo = 'Sim' AND valor > 0")->fetchColumn();
@@ -23,7 +23,7 @@ if (!function_exists('bb_plano_upgrade_preco')) {
         } catch (Exception $e) {
             // tabela ausente: usa o padrao
         }
-        return 49.00;
+        return 54.90;
     }
 }
 

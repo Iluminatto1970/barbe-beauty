@@ -28,7 +28,7 @@ ganha **30% da venda e 30% de cada recebimento mensal**, via split do Asaas.
 
 ## Regras importantes
 
-- **30% sobre o líquido, não sobre os R$ 49 brutos.** O Asaas calcula
+- **30% sobre o líquido, não sobre os R$ 54,90 brutos.** O Asaas calcula
   `percentualValue` sobre o `netValue` (valor depois das taxas do Asaas).
   Em Pix a taxa é baixa; em cartão/boleto o líquido é menor. Comunicar isso
   ao aliado para não gerar expectativa de R$ 14,70 exatos.

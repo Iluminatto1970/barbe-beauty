@@ -76,7 +76,7 @@ $_SESSION['aliado_csrf'] = $csrf;
   <div class="wrap" style="max-width:640px">
     <div class="brand" style="margin:18px 0">⚙️ <strong>Barbearia PRO</strong><span class="muted">programa de aliados</span></div>
     <h1>Ganhe 30% indicando barbearias e salões</h1>
-    <p class="sub">Você indica o Barbearia PRO (R$ 49/mês) com o seu link. Quando o estabelecimento assina,
+    <p class="sub">Você indica o Barbearia PRO (R$ 54,90/mês) com o seu link. Quando o estabelecimento assina,
     você ganha <strong>30% da venda e 30% de cada mensalidade</strong>, repassado automaticamente pelo Asaas
     (percentual sobre o valor líquido da cobrança) para a sua conta Asaas.</p>
     <p class="sub">Para receber, você precisa ter uma conta no Asaas e informar o <strong>walletId</strong> dela.

@@ -88,7 +88,7 @@ client.solicita → api resolve subdomínio → tenant (barbearia) → escopo em
 | Estoque + produtos | — | — | ✔ |
 | Domínio próprio | — | — | ✔ |
 | WhatsApp (agendamento) | ✔ | ✔ | ✔ |
-| **Preço sugerido (R$)** | R$ 0 | R$ 49/mês | R$ 99/mês |
+| **Preço sugerido (R$)** | R$ 0 | R$ 54,90/mês | R$ 99/mês |
 
 *Preços são sugestão — ajustar na próxima entrevista.*
 

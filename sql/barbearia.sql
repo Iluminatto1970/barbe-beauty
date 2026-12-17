@@ -933,7 +933,7 @@ CREATE TABLE IF NOT EXISTS `saas_planos` (
 
 INSERT INTO `saas_planos` (`id`, `nome`, `valor`, `limite_profissionais`, `limite_agendamentos`, `ativo`) VALUES
 (1, 'Grátis', 0.00, 0, 20, 'Sim'),
-(2, 'PRO', 49.00, 0, 0, 'Sim');
+(2, 'PRO', 54.90, 0, 0, 'Sim');
 
 CREATE TABLE IF NOT EXISTS `tenants` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

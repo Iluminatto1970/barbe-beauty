@@ -12,7 +12,7 @@
 require_once(__DIR__ . '/../sistema/conexao.php');
 require_once(__DIR__ . '/_aliados.php');
 
-define('ASAAS_VALOR_PADRAO_PADRAO', 49.00);
+define('ASAAS_VALOR_PADRAO_PADRAO', 54.90);
 
 if (!function_exists('asaas_env')) {
     // Le uma variavel de ambiente com fallback para .secrets/asaas.env

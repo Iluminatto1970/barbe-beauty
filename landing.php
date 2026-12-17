@@ -124,7 +124,7 @@ if ($lp_sobre === '' || stripos($lp_sobre, 'Este texto pode ser alterado no pain
 
 // Vitrine do SaaS: a descricao fala do produto, nao do salao de exemplo.
 if ($lp_demo && stripos($lp_sobre, 'demonstração do Barbearia PRO') !== false) {
-    $lp_sobre = 'Barbearia PRO: agendamento online, agenda, financeiro e comissões para barbearias e salões. Grátis até 20 agendamentos/mês; PRO R$ 49/mês ilimitado.';
+    $lp_sobre = 'Barbearia PRO: agendamento online, agenda, financeiro e comissões para barbearias e salões. Grátis até 20 agendamentos/mês; PRO R$ 54,90/mês ilimitado.';
 }
 
 // ---- Dados exibidos na landing ----
@@ -227,7 +227,7 @@ function lp_iniciais($nome)
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Barbearia PRO — agendamento e gestão para barbearias e salões">
   <meta name="twitter:description" content="<?php echo lp_e($lp_sobre); ?>">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Barbearia PRO","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://beautypro.site/","offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"PRO","price":"49.00","priceCurrency":"BRL"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Barbearia PRO","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://beautypro.site/","offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},{"@type":"Offer","name":"PRO","price":"54.90","priceCurrency":"BRL"}]}</script>
   <?php } ?>
   <?php if ($lp_logo !== '' && is_file(__DIR__ . '/images/' . $lp_logo)) { ?>
   <link rel="shortcut icon" href="images/<?php echo lp_e($lp_logo); ?>" type="image/x-icon">
@@ -244,7 +244,7 @@ function lp_iniciais($nome)
   <?php if ($lp_demo) { ?>
   <div class="lp-faixa-demo" role="note">
     <div class="lp-wrap">
-      <span><b>Demonstração</b> — este site é um exemplo do sistema Barbearia PRO — grátis até 20 agendamentos/mês, PRO R$ 49/mês ilimitado: o agendamento e o painel são simulados para <?php echo $lp_seg === 'salao' ? 'salão' : 'barbearia'; ?>.</span>
+      <span><b>Demonstração</b> — este site é um exemplo do sistema Barbearia PRO — grátis até 20 agendamentos/mês, PRO R$ 54,90/mês ilimitado: o agendamento e o painel são simulados para <?php echo $lp_seg === 'salao' ? 'salão' : 'barbearia'; ?>.</span>
       <a href="assinar.php">Criar a conta do meu estabelecimento →</a>
     </div>
   </div>
@@ -665,7 +665,7 @@ function lp_iniciais($nome)
     </div>
     <?php if ($lp_demo) { ?>
     <div class="lp-wrap" style="margin-top:14px">
-      <span>Demonstração do sistema Barbearia PRO (PRO R$ 49/mês) — feito para salões de beleza, barbearias e qualquer estabelecimento que trabalhe com beleza. <a href="assinar.php">Criar a conta do meu estabelecimento</a></span>
+      <span>Demonstração do sistema Barbearia PRO (PRO R$ 54,90/mês) — feito para salões de beleza, barbearias e qualquer estabelecimento que trabalhe com beleza. <a href="assinar.php">Criar a conta do meu estabelecimento</a></span>
     </div>
     <?php } ?>
   </footer>
